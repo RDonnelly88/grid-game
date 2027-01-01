@@ -1,12 +1,12 @@
 name: Daily days
 
 # Takes in yesterday: fetches the days the gridgame schema hasn't got from Elexon, and the meter readings that
-# have come in for older ones, adds them to it, locks to the result, checks the game against it, and commits the
-# new lock. The push to main deploys it. No data's ever committed: the lock is a time and a hash, and every build
-# fetches what it names. It can be run by hand from the Actions tab too.
+# have come in for older ones, adds them to it, locks to the result, checks the game against it, and merges the
+# new lock through a pull request once CI passes on it, which deploys it. No data's ever committed: the lock is a
+# time and a hash, and every build fetches what it names. It can be run by hand from the Actions tab too.
 #
 # Every step can be run again after a failure: builds take the days the lock names, so days added
-# with no commit after them change nothing on the site.
+# with no new lock after them change nothing on the site.
 
 on:
   schedule:
@@ -18,11 +18,16 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      title: ${{ steps.commit.outputs.title }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,7 +51,8 @@ jobs:
       - name: Check the game against them
         run: npm run check
 
-      - name: Commit the new lock
+      - name: Put it on a branch
+        id: commit
         run: |
           git config user.name RDonnelly88
           git config user.email 22080740+RDonnelly88@users.noreply.github.com
@@ -55,5 +61,44 @@ jobs:
           else
             git add data/days.lock
             git commit -m "Take the days as of $(date -u +%F)"
-            git push
+            git push --force origin HEAD:refs/heads/daily-days
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "title=$(git log -1 --format=%s)" >> "$GITHUB_OUTPUT"
           fi
+
+  # GitHub doesn't start CI for a pull request that a workflow opens, so it's run here first
+  test:
+    needs: refresh
+    if: needs.refresh.outputs.sha
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.refresh.outputs.sha }}
+    secrets: inherit
+
+  merge:
+    needs: [refresh, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Open the pull request and squash it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: daily-days
+          SHA: ${{ needs.refresh.outputs.sha }}
+          TITLE: ${{ needs.refresh.outputs.title }}
+        run: |
+          # One can be open already if an earlier run stopped here
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            gh pr create --head "$BRANCH" --base main --title "$TITLE" --body "Yesterday, and any meter readings that have come in since."
+            number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          fi
+          # GitHub can take a few seconds to work out that it can be merged
+          for wait in 5 10 20 40; do
+            sleep "$wait"
+            gh pr merge "$number" --squash --delete-branch --match-head-commit "$SHA" && exit 0
+          done
+          exit 1
