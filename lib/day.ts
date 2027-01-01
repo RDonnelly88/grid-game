@@ -12,7 +12,7 @@ export const MADE_NAMES: Record<Made, string> = {
 };
 
 /** One real day. Everything in a list is by the half hour, from midnight. */
-export interface Day {
+export type Day = {
   date: string;
   /** GW. What came from abroad goes below nothing when we were sending it the other way. */
   made: Record<Made, number[]>;
@@ -24,7 +24,7 @@ export interface Day {
   grid: { windOff: number; windPaid: number; gasOn: number; gasPaid: number; total: number };
   /** GW of wind each hour, as forecast at teatime the day before */
   forecast: number[];
-}
+};
 
 const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
 export const mean = (all: number[]) => sum(all) / all.length;
@@ -43,11 +43,12 @@ export const averageOver = (days: Day[]) => mean(days.flatMap((d) => d.price));
 /** What each MWh of it fetched over a run of days: the price in each half hour, counted by how much was generated in it. */
 export function earnedOver(days: Day[], what: Made) {
   let [paid, all] = [0, 0];
-  for (const d of days)
+  for (const d of days) {
     for (const [i, gw] of d.made[what].entries()) {
       all += Math.max(0, gw);
       paid += Math.max(0, gw) * d.price[i];
     }
+  }
   return all ? paid / all : 0;
 }
 export const earned = (d: Day, what: Made) => earnedOver([d], what);

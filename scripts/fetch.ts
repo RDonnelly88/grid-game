@@ -65,8 +65,9 @@ function together(date: string, day: Day, units: Record<string, Unit>, stations:
   );
   // These make most of the country's power, so if they don't here, some of it isn't in yet
   const { wind, nuclear, gas, other } = day.made;
-  if (sum(rows.map((r) => r.mwh)) < 0.6 * 500 * sum([...wind, ...nuclear, ...gas, ...other]))
+  if (sum(rows.map((r) => r.mwh)) < 0.6 * 500 * sum([...wind, ...nuclear, ...gas, ...other])) {
     throw new Error("Not all there yet");
+  }
   return rows;
 }
 
@@ -103,7 +104,7 @@ try {
   await each("Days", due, async ({ date, age }) => {
     // A gap in yesterday may only be late, and a day can't be changed once it's in. By the day after, it isn't coming
     const day = await fetchDay(date, fuels, age === 1);
-    await sql`insert into gridgame.days (date, day) values (${date}, ${sql.json(day as never)})`;
+    await sql`insert into gridgame.days (date, day) values (${date}, ${sql.json(day)})`;
   });
 
   const stations = await sql<Listed[]>`select id, units from gridgame.stations order by id`;

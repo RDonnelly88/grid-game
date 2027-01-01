@@ -108,7 +108,6 @@ function Gail({ blow, spin }: { blow: Blow; spin: string }) {
             style={{ "--flap": blow === "gale" ? "0.35s" : "0.9s" } as CSSProperties}
           >
             {SCARF.map((c, i) => (
-              // oxlint-disable-next-line react/no-array-index-key
               <path
                 key={i}
                 d={`M${i * 13} ${-6 + (i % 2) * 2}q6.500 ${i % 2 ? -4 : 4} 13.500 0v12q-6.500 ${i % 2 ? -4 : 4} -13.500 0Z`}
@@ -240,7 +239,7 @@ function Bernie({ part }: { part: number }) {
       <path d="M30 -62H44Q50 -62 50 -56V-6Q50 0 44 0H30Z" fill="#ec9a2a" />
       <path d="M-50 -56Q-50 -62 -44 -62H44Q50 -62 50 -56V-50H-50Z" fill="#c77a17" />
       <g transform="translate(-8 -27)">
-        <Face mood={!on ? "asleep" : part > 0.4 ? "worn" : "fine"} s={1.2} />
+        <Face mood={on ? (part > 0.4 ? "worn" : "fine") : "asleep"} s={1.2} />
       </g>
       {part > 0.4 && <path d="M22 -44q6 8 0 11q-6 -3 0 -11Z" fill="#8fd3e6" className="hop" />}
       {!on && <Zed x={26} y={-76} />}

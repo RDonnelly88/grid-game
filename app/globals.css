@@ -108,10 +108,6 @@
   --map-high: #ff6f3c;
 }
 
-/* On the ink, whatever the theme */
-.on-ink {
-}
-
 /* The same under both themes */
 :root {
   --ink: #0b2f35;
@@ -180,9 +176,6 @@ body {
   .blades {
     animation: turn var(--spin, 9s) linear infinite;
   }
-  .flake {
-    animation: fall 7s linear infinite;
-  }
   .bob {
     animation: bob 1.7s ease-in-out infinite;
   }
@@ -249,13 +242,5 @@ body {
 @keyframes turn {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes fall {
-  from {
-    transform: translateY(-60px);
-  }
-  to {
-    transform: translateY(var(--fall, 620px));
   }
 }

@@ -50,6 +50,7 @@ function get<T>(path: string) {
 
 type Got<T> = { path: string; value: T | null };
 /** Null while it's coming, and "none" if it can't be had. */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- what each file holds is the caller's to say
 function useFile<T>(path: string | null): T | null | "none" {
   const [got, setGot] = useState<Got<T> | null>(null);
   useEffect(() => {
@@ -206,13 +207,14 @@ function Mark({
   const at = `translate(${s.x} ${s.y})`;
   if (show === "moved") {
     const big = Math.max(size(s.less), size(s.more));
-    if (big < 0.8 / by)
+    if (big < 0.8 / by) {
       return (
         <g transform={at}>
           <circle r={dot * 0.8} className="fill-muted" opacity="0.35" />
           {ring(dot)}
         </g>
       );
+    }
     return (
       <g transform={at}>
         {s.less > 0 && (
@@ -238,13 +240,14 @@ function Mark({
     );
   }
   const r = size(s.mw);
-  if (s.mw < 0.5)
+  if (s.mw < 0.5) {
     return (
       <g transform={at}>
         <circle r={dot * 0.8} className="fill-muted" opacity="0.35" />
         {ring(dot)}
       </g>
     );
+  }
   const fill =
     show === "earned"
       ? s.now.gwa === null || avg <= 1
@@ -320,7 +323,7 @@ function Drawing({
     if (far(near) < 26 * per) onPick(near.id);
   };
   // Biggest first, so the wee ones are on top, and whichever's picked is on top of them all
-  const order = [...seen].sort(
+  const order = [...seen].toSorted(
     (a, b) => Number(a.id === picked) - Number(b.id === picked) || sizeOf(b) - sizeOf(a),
   );
   return (
@@ -367,7 +370,7 @@ function Drawing({
 }
 
 function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Group) => void }) {
-  if (show === "made")
+  if (show === "made") {
     return (
       <div role="group" aria-label="What to show" className="flex flex-wrap gap-1.5">
         {(Object.keys(GROUPS) as Group[]).map((g) => (
@@ -391,6 +394,7 @@ function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Gro
         ))}
       </div>
     );
+  }
   const items =
     show === "moved"
       ? [
@@ -529,16 +533,20 @@ function ShiftChart({
 
 function remark(s: Seen, one: boolean) {
   const t = s.now;
-  if (s.kind === "wind" && t.down > t.gwh && t.down > 0.2)
+  if (s.kind === "wind" && t.down > t.gwh && t.down > 0.2) {
     return "Ready and willing, and told to sit still. It’s wires we’re short of, not wind.";
-  if (t.gwh === 0 && s.kind === "gas")
+  }
+  if (t.gwh === 0 && s.kind === "gas") {
     return one ? "Not needed. Bernie’s delighted." : "Hardly needed.";
+  }
   if (t.gwh === 0) return one ? "Had the day off." : "Had the year off.";
-  if (t.up > t.gwh * 0.4 && s.kind === "gas")
+  if (t.up > t.gwh * 0.4 && s.kind === "gas") {
     return "A lot of that was by request, to fill in where the wires can’t reach.";
+  }
   if (s.kind === "battery") return "Buys low, sells high, has a nap. Celia’s very proud.";
-  if (s.kind === "pumped")
+  if (s.kind === "pumped") {
     return "Water at the top, water at the bottom, and everybody’s kettle in between.";
+  }
   return null;
 }
 
@@ -567,10 +575,11 @@ function paidFor(
   const sum = `${money(Math.abs(paid))} (${pounds(Math.abs(paid) / (gwh * 1000))} a MWh)`;
   // Over a year it can go both ways, and this is what's left
   const it = year ? "All in, it" : "It";
-  if (way === "more")
+  if (way === "more") {
     return paid > 0
       ? `${it} was paid ${sum} to generate more.`
       : `${it} paid ${sum} to generate more.`;
+  }
   if (paid < 0) return `${it} paid ${sum} to generate less. ${SAVED[kind]}`;
   return `${it} was paid ${sum} to generate less.${kind === "wind" || kind === "solar" ? " There’s no fuel to save, and it can miss out on support payments for what it doesn’t generate." : ""}`;
 }
@@ -601,13 +610,15 @@ function Card({
   const rows: [string, string][] = [
     [live ? "Generated so far" : "Generated", `${about}${num(t.gwh, t.gwh < 10 ? 1 : 0)} GWh`],
   ];
-  if (t.gwa !== null)
+  if (t.gwa !== null) {
     rows.push([
       "Earned (GWA)",
       `${about}${pounds(t.gwa)} a MWh${avg > 1 ? `, ${num((t.gwa / avg) * 100)}% of the average` : ""}`,
     ]);
-  if (t.down >= 0.05)
+  }
+  if (t.down >= 0.05) {
     rows.push(["Told to generate less", `${num(t.down, t.down < 10 ? 1 : 0)} GWh`]);
+  }
   if (t.up >= 0.05) rows.push(["Asked for more", `${num(t.up, t.up < 10 ? 1 : 0)} GWh`]);
   if (t.down < 0.05 && t.up < 0.05) rows.push(["Balancing", "Left to get on with it"]);
   return (
@@ -715,6 +726,8 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
       {open && (
         <div
           className="max-h-[60vh] overflow-auto rounded-xl border border-edge"
+          // Somewhere that scrolls has to be reachable by keyboard
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
           role="region"
           aria-label="Every station in numbers"
@@ -735,7 +748,7 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
             </thead>
             <tbody>
               {[...seen]
-                .sort((a, b) => by(b) - by(a))
+                .toSorted((a, b) => by(b) - by(a))
                 .map((s) => (
                   <tr key={s.id} className="border-t border-edge">
                     <th scope="row" className="px-2 py-1.5 text-left font-semibold">
@@ -783,7 +796,7 @@ function Lists({
           <ol className="mt-1">
             {seen
               .filter((s) => counts(s, show, day) && (show === "earned" || by(s) >= 0.05))
-              .sort((a, b) => by(b) - by(a))
+              .toSorted((a, b) => by(b) - by(a))
               .slice(0, 5)
               .map((s) => (
                 <li key={s.id}>
@@ -856,7 +869,7 @@ export function StationMap({
         : [],
     [stations, day, all, at, some.length],
   );
-  if (stations === "none" || all === "none")
+  if (stations === "none" || all === "none") {
     return (
       <div className="rounded-xl bg-soft px-4 py-3">
         <p className="font-bold">No map for this one</p>
@@ -867,7 +880,8 @@ export function StationMap({
         </p>
       </div>
     );
-  if (!ready)
+  }
+  if (!ready) {
     return (
       <p
         role="status"
@@ -876,16 +890,17 @@ export function StationMap({
         Finding everyone on the map…
       </p>
     );
+  }
   const shown = show === "made" ? seen.filter((s) => !off.has(groupOf(s.kind))) : seen;
   const lead = shown
     .filter((s) => counts(s, show, day !== null))
-    .sort((a, b) => LISTS[show][0].by(b) - LISTS[show][0].by(a))[0];
+    .toSorted((a, b) => LISTS[show][0].by(b) - LISTS[show][0].by(a))[0];
   // Gail goes first, where there's a choice
   const gail =
     show === "made"
       ? shown
           .filter((s) => s.kind === "wind" && s.now.gwh > 0)
-          .sort((a, b) => b.now.gwh - a.now.gwh)[0]
+          .toSorted((a, b) => b.now.gwh - a.now.gwh)[0]
       : null;
   const picked = shown.find((s) => s.id === chosen) ?? gail ?? lead;
   return (
@@ -989,7 +1004,7 @@ export function StationMap({
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-edge bg-card px-3 text-base"
         >
           {[...shown]
-            .sort((a, b) => a.name.localeCompare(b.name))
+            .toSorted((a, b) => a.name.localeCompare(b.name))
             .map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}

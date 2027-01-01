@@ -55,7 +55,7 @@ npm run dev
 ```
 
 ```bash
-npm run check       # typecheck, lint, knip, unit tests
+npm run check       # types, lint, formatting, dead code, unit tests
 npm run e2e         # browser tests, on a desktop and a phone
 npm run artifact    # the game as one page with its days beside it, in dist/
 ```

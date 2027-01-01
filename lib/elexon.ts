@@ -68,7 +68,7 @@ export async function unitFuels() {
   return new Map(
     (await rows("reference/bmunits/all")).map((u) => [
       String(u.elexonBmUnit),
-      String(u.fuelType ?? ""),
+      typeof u.fuelType === "string" ? u.fuelType : "",
     ]),
   );
 }
@@ -110,11 +110,12 @@ export async function fetchDay(
   const half = halvesIn(date);
   if (system.length !== half) throw new Error("Some of the balancing prices aren't in yet");
   const list = (all: Row[], value: string, is: (r: Row) => boolean = () => true) => {
-    const out = Array<number | null>(half).fill(null);
+    const out = new Array<number | null>(half).fill(null);
     for (const r of all) {
       const i = Number(r.settlementPeriod) - 1;
-      if (r.settlementDate === date && i < half && is(r) && r.volume !== 0)
+      if (r.settlementDate === date && i < half && is(r) && r.volume !== 0) {
         out[i] = (out[i] ?? 0) + Number(r[value] ?? 0);
+      }
     }
     return filled(out, value, whole);
   };
@@ -138,17 +139,16 @@ export async function fetchDay(
   const all = (r: Row) => r.dataType === "Tagged";
   const wind = (f: string) => f === "WIND";
   const gas = (f: string) => f === "CCGT" || f === "OCGT";
-  const solar = await (async () => {
-    try {
-      return list(sun, "quantity", (r) => r.psrType === "Solar").map((n) => round(n / 1000, 2));
-    } catch {
-      return solarShare(
-        date,
-        half,
-        gw((f) => !isAbroad(f)).map((n, i) => n + Math.max(0, gw(isAbroad)[i])),
-      );
-    }
-  })();
+  let solar: number[];
+  try {
+    solar = list(sun, "quantity", (r) => r.psrType === "Solar").map((n) => round(n / 1000, 2));
+  } catch {
+    solar = await solarShare(
+      date,
+      half,
+      gw((f) => !isAbroad(f)).map((n, i) => n + Math.max(0, gw(isAbroad)[i])),
+    );
+  }
   return {
     date,
     made: {
@@ -229,7 +229,7 @@ export async function fetchUnits(date: string, units: string[], metered: boolean
   ) => {
     if (!n || !wanted.has(String(unit))) return;
     const u = (to[String(unit)] ??= {});
-    const list = (u[what] ??= Array<number>(half).fill(0));
+    const list = (u[what] ??= new Array<number>(half).fill(0));
     list[Number(period) - 1] = round(list[Number(period) - 1] + n, places);
   };
 
@@ -248,11 +248,14 @@ export async function fetchUnits(date: string, units: string[], metered: boolean
     [bids, bidPaid, "down", "downPaid"],
     [offers, offerPaid, "up", "upPaid"],
   ] as const) {
-    for (const r of volumes)
-      if (r.dataType === "Tagged")
+    for (const r of volumes) {
+      if (r.dataType === "Tagged") {
         add(out, r.bmUnit, moved, r.settlementPeriod, Number(r.totalVolumeAccepted ?? 0), 1);
-    for (const r of flows)
+      }
+    }
+    for (const r of flows) {
       add(out, r.bmUnit, paid, r.settlementPeriod, Number(r.totalCashflow ?? 0), 0);
+    }
   }
 
   const plans: Record<string, Unit> = {};
@@ -279,7 +282,7 @@ export async function fetchUnits(date: string, units: string[], metered: boolean
       units,
       `datasets/B1610/stream?settlementDateFrom=${date}&settlementDateTo=${date}&settlementPeriodFrom=1&settlementPeriodTo=50`,
     )) {
-      (read[String(r.bmUnit)] ??= Array<number | null>(half).fill(null))[
+      (read[String(r.bmUnit)] ??= new Array<number | null>(half).fill(null))[
         Number(r.settlementPeriod) - 1
       ] = Number(r.quantity ?? 0) * 2;
       if (r.settlementRunType === FIRST_READING) first.add(String(r.bmUnit));
@@ -363,13 +366,14 @@ function levelsAt(time: number, plans: Row[], orders: Row[]) {
 /** MWh each unit was told to change by in a half hour, from the orders, a minute at a time. Down is below nothing. */
 export function toldIn(start: number, plans: Row[], orders: Row[]) {
   const out = new Map<string, { down: number; up: number }>();
-  for (let m = 0; m < 30; m++)
+  for (let m = 0; m < 30; m++) {
     for (const [unit, { plan, mw }] of levelsAt(start + (m + 0.5) * 60_000, plans, orders)) {
       if (mw === plan) continue;
       const u = out.get(unit) ?? { down: 0, up: 0 };
       u[mw < plan ? "down" : "up"] += (mw - plan) / 60;
       out.set(unit, u);
     }
+  }
   return out;
 }
 
@@ -446,10 +450,12 @@ export async function fetchLive(
     unit.up = upTo(unit.up, Math.max(0, mw - plan) / 2);
   }
 
-  const paid = Array<number | null>(at + 1).fill(null);
-  for (const r of market)
-    if (r.settlementDate === date && Number(r.volume) && Number(r.settlementPeriod) <= at + 1)
+  const paid = new Array<number | null>(at + 1).fill(null);
+  for (const r of market) {
+    if (r.settlementDate === date && Number(r.volume) && Number(r.settlementPeriod) <= at + 1) {
       paid[Number(r.settlementPeriod) - 1] = Number(r.price);
+    }
+  }
   const known = paid.flatMap((n, i) => (n === null ? [] : [i]));
   // A price that isn't out yet is taken to be the same as the nearest one that is
   const price = paid.map(

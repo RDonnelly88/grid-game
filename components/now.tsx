@@ -8,7 +8,7 @@ import { StationMap, useStations } from "@/components/map";
 import { LiveScene } from "@/components/scene";
 import { Quiet } from "@/components/ui";
 import { blowOf, nowSays, pounds, type Cast, type NowMood } from "@/lib/cast";
-import { type Day } from "@/lib/day";
+import type { Day } from "@/lib/day";
 import type { Live, Station, StationKind } from "@/lib/station";
 import { num } from "@/lib/units";
 
