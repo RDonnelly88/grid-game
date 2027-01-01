@@ -70,7 +70,7 @@ export function pickWeek(days: Day[], kind: Kind, luck: number) {
     if (kind === "still") return -mean(week.map((d) => gwh(d, "wind")));
     return mean(week.map((d, i) => Math.abs(average(d) - average(days[start + i]))));
   };
-  const from = kind === "any" ? all : [...all].toSorted((a, b) => score(b) - score(a)).slice(0, 10);
+  const from = kind === "any" ? all : all.toSorted((a, b) => score(b) - score(a)).slice(0, 10);
   return from[Math.floor(luck * from.length)];
 }
 
