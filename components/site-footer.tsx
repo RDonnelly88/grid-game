@@ -9,7 +9,11 @@ export function SiteFooter() {
   return (
     <footer className="mx-auto w-full max-w-[720px] px-4 pt-6 pb-8 text-sm sm:pt-0">
       <Credits />
-      <button type="button" onClick={() => chooseTheme(other)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+      <button
+        type="button"
+        onClick={() => chooseTheme(other)}
+        className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+      >
         Switch to {other} mode
       </button>
     </footer>

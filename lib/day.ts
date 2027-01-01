@@ -2,7 +2,14 @@
 export const MADE = ["wind", "solar", "nuclear", "other", "gas", "abroad"] as const;
 export type Made = (typeof MADE)[number];
 
-export const MADE_NAMES: Record<Made, string> = { wind: "Wind", solar: "Solar", nuclear: "Nuclear", other: "The rest", gas: "Gas", abroad: "From abroad" };
+export const MADE_NAMES: Record<Made, string> = {
+  wind: "Wind",
+  solar: "Solar",
+  nuclear: "Nuclear",
+  other: "The rest",
+  gas: "Gas",
+  abroad: "From abroad",
+};
 
 /** One real day. Everything in a list is by the half hour, from midnight. */
 export interface Day {
@@ -64,6 +71,11 @@ export function clock(half: number) {
   const h = Math.floor(half / 2) % 24;
   return `${h % 12 || 12}${half % 2 ? ":30" : ""}${h < 12 ? "am" : "pm"}`;
 }
-const WHEN = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const WHEN = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
 export const dayName = (date: string) => WHEN.format(new Date(`${date}T00:00Z`)).replace(",", "");
 export const weekday = (date: string) => dayName(date).split(" ")[0];

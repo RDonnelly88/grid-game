@@ -1,8 +1,10 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+
 import tailwind from "@tailwindcss/postcss";
 import { build } from "esbuild";
 import postcss from "postcss";
+
 import { NAME } from "@/lib/site";
 
 /*
@@ -21,10 +23,17 @@ const { outputFiles } = await build({
   target: "es2022",
   jsx: "automatic",
   minify: true,
-  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_ONE_FILE": '"yes"', "process.env.VERCEL_PROJECT_PRODUCTION_URL": '""' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    "process.env.NEXT_PUBLIC_ONE_FILE": '"yes"',
+    "process.env.VERCEL_PROJECT_PRODUCTION_URL": '""',
+  },
   alias: { "@": at(".") },
 });
-const css = await postcss([tailwind({ optimize: true })]).process(await readFile(at("app/globals.css")), { from: at("app/globals.css") });
+const css = await postcss([tailwind({ optimize: true })]).process(
+  await readFile(at("app/globals.css")),
+  { from: at("app/globals.css") },
+);
 // A closing tag inside the script would end it early
 const js = outputFiles[0].text.replaceAll("</script", "<\\/script");
 const html = `<!DOCTYPE html>

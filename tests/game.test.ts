@@ -1,19 +1,68 @@
 import { readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bernieSays, blowOf, celiaSays, gailSays, gridSays, headline, islaSays, nowSays, raySays, standfirst, why } from "@/lib/cast";
-import { MADE, average, averageOver, batteryDay, earned, earnedOver, forecastGwh, gwh, weekday, type Day, type Made } from "@/lib/day";
-import { KINDS, ROUNDS, banked, pickWeek, readGame, results, settle, weeks, type Call, type Kind } from "@/lib/week";
+
+import {
+  bernieSays,
+  blowOf,
+  celiaSays,
+  gailSays,
+  gridSays,
+  headline,
+  islaSays,
+  nowSays,
+  raySays,
+  standfirst,
+  why,
+} from "@/lib/cast";
 import { BRITAIN, MAP } from "@/lib/coast";
+import {
+  MADE,
+  average,
+  averageOver,
+  batteryDay,
+  earned,
+  earnedOver,
+  forecastGwh,
+  gwh,
+  weekday,
+  type Day,
+  type Made,
+} from "@/lib/day";
 import { fetchUnits, inStations, toldIn } from "@/lib/elexon";
-import { KIND_NAMES, dayTotals, fileOf, type StationDay, type Stations } from "@/lib/station";
 import { normal, random } from "@/lib/random";
+import { KIND_NAMES, dayTotals, fileOf, type StationDay, type Stations } from "@/lib/station";
+import {
+  KINDS,
+  ROUNDS,
+  banked,
+  pickWeek,
+  readGame,
+  results,
+  settle,
+  weeks,
+  type Call,
+  type Kind,
+} from "@/lib/week";
 
 const days = JSON.parse(readFileSync("public/days/days.json", "utf8")) as Day[];
 const starts = weeks(days);
 
 /** What each week scores for someone who always calls it the same way, in order. */
 const play = (guess: (today: Day, tomorrow: Day, lately: Day[]) => Call) =>
-  starts.map((s) => banked(results(days, s, Array.from({ length: ROUNDS }, (_, i) => guess(days[s + i], days[s + i + 1], days.slice(s + i - 4, s + i + 1)))))).sort((a, b) => a - b);
+  starts
+    .map((s) =>
+      banked(
+        results(
+          days,
+          s,
+          Array.from({ length: ROUNDS }, (_, i) =>
+            guess(days[s + i], days[s + i + 1], days.slice(s + i - 4, s + i + 1)),
+          ),
+        ),
+      ),
+    )
+    .sort((a, b) => a - b);
 const middle = (all: number[]) => all[Math.floor(all.length / 2)];
 
 describe("the days", () => {
@@ -26,13 +75,24 @@ describe("the days", () => {
       for (const m of MADE) expect(d.made[m], `${m} on ${d.date}`).toHaveLength(halves);
       expect(d.system).toHaveLength(halves);
       expect(d.forecast).toHaveLength(halves / 2);
-      for (const n of [...MADE.flatMap((m) => d.made[m]), ...d.price, ...d.system, ...d.forecast, ...Object.values(d.grid)]) expect(Number.isFinite(n), d.date).toBe(true);
+      for (const n of [
+        ...MADE.flatMap((m) => d.made[m]),
+        ...d.price,
+        ...d.system,
+        ...d.forecast,
+        ...Object.values(d.grid),
+      ])
+        expect(Number.isFinite(n), d.date).toBe(true);
       expect(Math.min(...d.made.wind, ...d.made.nuclear), d.date).toBeGreaterThan(0);
     }
   });
 
   it("weight what's earned by when it was generated", () => {
-    const flat = { ...days[0], price: [10, 30], made: { ...days[0].made, wind: [3, 1], solar: [0, 5] } };
+    const flat = {
+      ...days[0],
+      price: [10, 30],
+      made: { ...days[0].made, wind: [3, 1], solar: [0, 5] },
+    };
     expect(average(flat)).toBe(20);
     expect(earned(flat, "wind")).toBe(15);
     expect(earned(flat, "solar")).toBe(30);
@@ -67,19 +127,29 @@ describe("a call", () => {
   });
 
   it("loses the same for being over as under", () => {
-    expect(settle(day, { wind: right.wind + 20, price: right.price - 5 })).toMatchObject({ windPoints: 40, pricePoints: 45 });
-    expect(settle(day, { wind: right.wind - 20, price: right.price + 5 })).toMatchObject({ windPoints: 40, pricePoints: 45 });
+    expect(settle(day, { wind: right.wind + 20, price: right.price - 5 })).toMatchObject({
+      windPoints: 40,
+      pricePoints: 45,
+    });
+    expect(settle(day, { wind: right.wind - 20, price: right.price + 5 })).toMatchObject({
+      windPoints: 40,
+      pricePoints: 45,
+    });
   });
 });
 
 describe("a week", () => {
   it("can be found of every kind, however the luck falls", () => {
-    for (const kind of Object.keys(KINDS) as Kind[]) for (const luck of [0, 0.5, 0.999]) expect(starts).toContain(pickWeek(days, kind, luck));
+    for (const kind of Object.keys(KINDS) as Kind[])
+      for (const luck of [0, 0.5, 0.999]) expect(starts).toContain(pickWeek(days, kind, luck));
   });
 
   it("goes better for knowing the tricks than for copying what's there", () => {
     const next = random(7);
-    const guessing = play((t, m) => ({ wind: forecastGwh(m) + normal(next) * 80, price: average(t) + normal(next) * 25 }));
+    const guessing = play((t, m) => ({
+      wind: forecastGwh(m) + normal(next) * 80,
+      price: average(t) + normal(next) * 25,
+    }));
     const copying = play((t, m) => ({ wind: forecastGwh(m), price: average(t) }));
     const tricks = play((t, m, lately) => {
       const over = lately.reduce((n, d) => n + forecastGwh(d) - gwh(d, "wind"), 0) / lately.length;
@@ -95,15 +165,35 @@ describe("a week", () => {
     const good = { from: "2026-03-01", calls: [{ wind: 200, price: 90 }] };
     expect(readGame(good)).toEqual(good);
     // One from when there were bets
-    expect(readGame({ from: "2026-03-01", calls: [{ wind: 200, price: 90, mw: 10 }] })).toEqual(good);
-    for (const bad of [null, 3, {}, { from: 3, calls: [] }, { from: "x", calls: [{ wind: "lots", price: 1 }] }, { from: "x", calls: [{ wind: 1 }] }]) expect(readGame(bad)).toBeNull();
+    expect(readGame({ from: "2026-03-01", calls: [{ wind: 200, price: 90, mw: 10 }] })).toEqual(
+      good,
+    );
+    for (const bad of [
+      null,
+      3,
+      {},
+      { from: 3, calls: [] },
+      { from: "x", calls: [{ wind: "lots", price: 1 }] },
+      { from: "x", calls: [{ wind: 1 }] },
+    ])
+      expect(readGame(bad)).toBeNull();
   });
 });
 
 it("everyone's always got something sensible to say", () => {
   for (let i = 7; i < days.length; i++) {
     const [y, d] = [days[i - 1], days[i]];
-    const said = [...gailSays(d), ...raySays(d), ...celiaSays(d), ...bernieSays(d), ...gridSays(d), headline(d), standfirst(d), why(y, d), ...islaSays(days.slice(i - 7, i), d)];
+    const said = [
+      ...gailSays(d),
+      ...raySays(d),
+      ...celiaSays(d),
+      ...bernieSays(d),
+      ...gridSays(d),
+      headline(d),
+      standfirst(d),
+      why(y, d),
+      ...islaSays(days.slice(i - 7, i), d),
+    ];
     for (const s of said) {
       expect(s, d.date).not.toMatch(/NaN|undefined|Infinity|['"—]|about \*\*−/);
       expect(s.length).toBeGreaterThan(5);
@@ -112,9 +202,16 @@ it("everyone's always got something sensible to say", () => {
 });
 
 describe("the map", () => {
-  const { to, all: stations } = JSON.parse(readFileSync("public/days/stations.json", "utf8")) as Stations;
+  const { to, all: stations } = JSON.parse(
+    readFileSync("public/days/stations.json", "utf8"),
+  ) as Stations;
   const seen = days.filter((d) => d.date <= to);
-  const weeksOf = new Map([...new Set(seen.map((d) => fileOf(d.date)))].map((k) => [k, JSON.parse(readFileSync(`public/days/map/${k}.json`, "utf8")) as StationDay[]]));
+  const weeksOf = new Map(
+    [...new Set(seen.map((d) => fileOf(d.date)))].map((k) => [
+      k,
+      JSON.parse(readFileSync(`public/days/map/${k}.json`, "utf8")) as StationDay[],
+    ]),
+  );
   const on = (date: string) => weeksOf.get(fileOf(date))?.find((d) => d.date === date);
 
   it("has every station on it, once", () => {
@@ -144,7 +241,8 @@ describe("the map", () => {
         sum.earned += t.gwh * 1000 * (t.gwa ?? 0);
         sum.down += t.down * 1000;
         sum.paid += t.downPaid;
-        for (const list of [shift?.mw, shift?.down, shift?.up]) if (list) expect(list.length, `${s.name} on ${d.date}`).toBe(d.price.length);
+        for (const list of [shift?.mw, shift?.down, shift?.up])
+          if (list) expect(list.length, `${s.name} on ${d.date}`).toBe(d.price.length);
       }
     for (const s of stations) {
       const sum = sums.get(s.id)!;
@@ -158,7 +256,10 @@ describe("the map", () => {
   it("agrees with the country’s wind, less what isn’t metered on its own", () => {
     const wind = new Set(stations.filter((s) => s.kind === "wind").map((s) => String(s.id)));
     for (const d of seen.filter((s) => on(s.date))) {
-      const mine = Object.entries(on(d.date)!.all).reduce((n, [id, s]) => n + (wind.has(id) ? dayTotals(s, d).gwh : 0), 0);
+      const mine = Object.entries(on(d.date)!.all).reduce(
+        (n, [id, s]) => n + (wind.has(id) ? dayTotals(s, d).gwh : 0),
+        0,
+      );
       expect(mine / gwh(d, "wind"), d.date).toBeGreaterThan(0.6);
       expect(mine / gwh(d, "wind"), d.date).toBeLessThan(1.15);
     }
@@ -172,7 +273,16 @@ describe("right now", () => {
         for (const sun of [0, 0.2, 0.9])
           for (const battery of [0, 900])
             for (const who of ["gail", "ray", "celia", "bernie"] as const)
-              for (const s of nowSays(who, { at: `2027-01-01T0${Math.round(part * 9)}:00Z`, wind, gas: part * 30, blow: blowOf(wind * 24), sun, gasPart: part, battery })) expect(s).not.toMatch(/NaN|undefined|['"—]/);
+              for (const s of nowSays(who, {
+                at: `2027-01-01T0${Math.round(part * 9)}:00Z`,
+                wind,
+                gas: part * 30,
+                blow: blowOf(wind * 24),
+                sun,
+                gasPart: part,
+                battery,
+              }))
+                expect(s).not.toMatch(/NaN|undefined|['"—]/);
   });
 });
 
@@ -184,10 +294,31 @@ describe("what a station generated", () => {
   const elexon = (meters: Record<string, (i: number) => number>, run = "II") =>
     vi.stubGlobal("fetch", async (url: string) => {
       const units = [...url.matchAll(/bmUnit=([^&]+)/g)].map((m) => m[1]);
-      const each = (row: (unit: string, i: number) => object) => units.flatMap((bmUnit) => halves.map((i) => ({ settlementDate: date, settlementPeriod: i + 1, bmUnit, ...row(bmUnit, i) })));
-      if (url.includes("/PN/")) return Response.json(each((_, i) => ({ timeFrom: at(i), timeTo: at(i + 1), levelFrom: 400, levelTo: 400 })));
-      if (url.includes("/B1610/")) return Response.json(Object.keys(meters).length ? each((unit, i) => ({ quantity: meters[unit](i) / 2, settlementRunType: run })) : []);
-      if (url.includes("volumes/all/bid")) return Response.json({ data: [{ dataType: "Tagged", bmUnit: "T_A-1", settlementPeriod: 1, totalVolumeAccepted: -50 }] });
+      const each = (row: (unit: string, i: number) => object) =>
+        units.flatMap((bmUnit) =>
+          halves.map((i) => ({
+            settlementDate: date,
+            settlementPeriod: i + 1,
+            bmUnit,
+            ...row(bmUnit, i),
+          })),
+        );
+      if (url.includes("/PN/"))
+        return Response.json(
+          each((_, i) => ({ timeFrom: at(i), timeTo: at(i + 1), levelFrom: 400, levelTo: 400 })),
+        );
+      if (url.includes("/B1610/"))
+        return Response.json(
+          Object.keys(meters).length
+            ? each((unit, i) => ({ quantity: meters[unit](i) / 2, settlementRunType: run }))
+            : [],
+        );
+      if (url.includes("volumes/all/bid"))
+        return Response.json({
+          data: [
+            { dataType: "Tagged", bmUnit: "T_A-1", settlementPeriod: 1, totalVolumeAccepted: -50 },
+          ],
+        });
       return Response.json({ data: [] });
     });
   const total = (all: number[] = []) => all.reduce((a, b) => a + b, 0) / 2;
@@ -202,13 +333,25 @@ describe("what a station generated", () => {
   });
 
   it("is what the meters say, unless they weren’t read or are back to front", async () => {
-    elexon({ "T_OK-1": () => 380, "T_UNREAD-1": () => 0, "T_BACKWARDS-1": () => -395, "T_BROKE-1": (i) => (i < 10 ? 390 : -3) });
-    const units = await fetchUnits(date, ["T_OK-1", "T_UNREAD-1", "T_BACKWARDS-1", "T_BROKE-1"], true);
+    elexon({
+      "T_OK-1": () => 380,
+      "T_UNREAD-1": () => 0,
+      "T_BACKWARDS-1": () => -395,
+      "T_BROKE-1": (i) => (i < 10 ? 390 : -3),
+    });
+    const units = await fetchUnits(
+      date,
+      ["T_OK-1", "T_UNREAD-1", "T_BACKWARDS-1", "T_BROKE-1"],
+      true,
+    );
     expect([total(units["T_OK-1"].mw), units["T_OK-1"].about]).toEqual([9120, undefined]);
     expect([total(units["T_UNREAD-1"].mw), units["T_UNREAD-1"].about]).toEqual([9600, true]);
     expect([total(units["T_BACKWARDS-1"].mw), units["T_BACKWARDS-1"].about]).toEqual([9600, true]);
     // One that broke down really did stop
-    expect([total(units["T_BROKE-1"].mw), units["T_BROKE-1"].about]).toEqual([1950 - 57, undefined]);
+    expect([total(units["T_BROKE-1"].mw), units["T_BROKE-1"].about]).toEqual([
+      1950 - 57,
+      undefined,
+    ]);
   });
 
   it("takes the meters’ word for it once they’ve been corrected", async () => {
@@ -217,18 +360,50 @@ describe("what a station generated", () => {
   });
 
   it("adds a station’s units together, and doesn’t count what it uses itself", () => {
-    const all = inStations({ "T_A-1": { mw: [100, -5], down: [-10, 0], downPaid: [500, 0] }, "T_A-2": { mw: [50, -5], about: true } }, [{ id: 7, units: ["T_A-1", "T_A-2"] }, { id: 8, units: ["T_B-1"] }], 2);
+    const all = inStations(
+      {
+        "T_A-1": { mw: [100, -5], down: [-10, 0], downPaid: [500, 0] },
+        "T_A-2": { mw: [50, -5], about: true },
+      },
+      [
+        { id: 7, units: ["T_A-1", "T_A-2"] },
+        { id: 8, units: ["T_B-1"] },
+      ],
+      2,
+    );
     expect(all).toEqual({ 7: { mw: [150, 0], down: [10, 0], paid: [500, 0], about: true } });
   });
 });
 
 describe("a half hour that Elexon hasn't added up yet", () => {
   const start = Date.parse("2026-12-31T10:00Z");
-  const row = (bmUnit: string, from: number, to: number, levelFrom: number, levelTo: number, acceptanceNumber?: number) => ({ bmUnit, timeFrom: new Date(start + from * 60_000).toISOString(), timeTo: new Date(start + to * 60_000).toISOString(), levelFrom, levelTo, acceptanceNumber });
+  const row = (
+    bmUnit: string,
+    from: number,
+    to: number,
+    levelFrom: number,
+    levelTo: number,
+    acceptanceNumber?: number,
+  ) => ({
+    bmUnit,
+    timeFrom: new Date(start + from * 60_000).toISOString(),
+    timeTo: new Date(start + to * 60_000).toISOString(),
+    levelFrom,
+    levelTo,
+    acceptanceNumber,
+  });
 
   it("goes by the orders, and the newest one where there are two", () => {
-    const plans = [row("WIND", 0, 30, 100, 100), row("GAS", 0, 30, 0, 0), row("LEFT", 0, 30, 50, 50)];
-    const orders = [row("WIND", 0, 30, 0, 0, 2), row("WIND", 0, 30, 80, 80, 1), row("GAS", 15, 45, 200, 200, 1)];
+    const plans = [
+      row("WIND", 0, 30, 100, 100),
+      row("GAS", 0, 30, 0, 0),
+      row("LEFT", 0, 30, 50, 50),
+    ];
+    const orders = [
+      row("WIND", 0, 30, 0, 0, 2),
+      row("WIND", 0, 30, 80, 80, 1),
+      row("GAS", 15, 45, 200, 200, 1),
+    ];
     const told = toldIn(start, plans, orders);
     expect(told.get("WIND")!.down).toBeCloseTo(-50);
     expect(told.get("WIND")!.up).toBe(0);

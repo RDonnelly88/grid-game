@@ -1,40 +1,82 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Minus, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
 import { Bubble, WhoTo } from "@/components/bubble";
 import { DATA, DayCharts, ForecastChart, usePlaying } from "@/components/charts";
 import { EarnedChart, Year } from "@/components/earned";
 import { Explore } from "@/components/explore";
 import { StationMap } from "@/components/map";
 import { Speaker } from "@/components/people";
-import { Scene } from "@/components/scene";
 import { Rich } from "@/components/rich";
+import { Scene } from "@/components/scene";
 import { Go, Quiet, Verdict } from "@/components/ui";
 import { useStored } from "@/hooks/use-stored";
-import { bernieSays, celiaSays, gailSays, gridSays, headline, islaSays, pounds, raySays, standfirst, why, type Cast } from "@/lib/cast";
+import {
+  bernieSays,
+  celiaSays,
+  gailSays,
+  gridSays,
+  headline,
+  islaSays,
+  pounds,
+  raySays,
+  standfirst,
+  why,
+  type Cast,
+} from "@/lib/cast";
 import { average, dayName, forecastGwh, gwh, weekday, type Day } from "@/lib/day";
-import { FULL, KINDS, LOSE, ROUNDS, banked, ending, pickWeek, readGame, results, type Call, type Game, type Kind, type Settled } from "@/lib/week";
 import { NAME } from "@/lib/site";
 import type { Store } from "@/lib/store";
 import { num } from "@/lib/units";
+import {
+  FULL,
+  KINDS,
+  LOSE,
+  ROUNDS,
+  banked,
+  ending,
+  pickWeek,
+  readGame,
+  results,
+  type Call,
+  type Game,
+  type Kind,
+  type Settled,
+} from "@/lib/week";
 
 const PLAYING: Store<Game | null> = { key: "grid-game.week", read: readGame, initial: null };
-const BEST: Store<number | null> = { key: "grid-game.points", read: (v) => (typeof v === "number" ? v : null), initial: null };
+const BEST: Store<number | null> = {
+  key: "grid-game.points",
+  read: (v) => (typeof v === "number" ? v : null),
+  initial: null,
+};
 
-const SAYS: Record<Cast, (d: Day) => string[]> = { gail: gailSays, ray: raySays, celia: celiaSays, bernie: bernieSays };
+const SAYS: Record<Cast, (d: Day) => string[]> = {
+  gail: gailSays,
+  ray: raySays,
+  celia: celiaSays,
+  bernie: bernieSays,
+};
 
 /** How yesterday's call went. */
 function Outcome({ r, call, before, day }: { r: Settled; call: Call; before: Day; day: Day }) {
   return (
     <section aria-label="How your call went">
-      <Verdict tone={r.total >= 80 ? "good" : r.total >= 45 ? "fair" : "bad"} title={`${r.total} out of ${FULL * 2}`}>
+      <Verdict
+        tone={r.total >= 80 ? "good" : r.total >= 45 ? "fair" : "bad"}
+        title={`${r.total} out of ${FULL * 2}`}
+      >
         <ul className="flex flex-col gap-2">
           <li>
-            <strong>Wind: {num(r.wind)} GWh.</strong> You said {num(call.wind)}, so you were {num(r.windOff)} out. That’s {r.windPoints} points. The forecast was {num(Math.abs(r.forecast - r.wind))} out.
+            <strong>Wind: {num(r.wind)} GWh.</strong> You said {num(call.wind)}, so you were{" "}
+            {num(r.windOff)} out. That’s {r.windPoints} points. The forecast was{" "}
+            {num(Math.abs(r.forecast - r.wind))} out.
           </li>
           <li>
-            <strong>Price: {pounds(r.price)} a MWh.</strong> You said {pounds(call.price)}, so you were {pounds(r.priceOff)} out. That’s {r.pricePoints} points.
+            <strong>Price: {pounds(r.price)} a MWh.</strong> You said {pounds(call.price)}, so you
+            were {pounds(r.priceOff)} out. That’s {r.pricePoints} points.
           </li>
           <li>{why(before, day)}</li>
         </ul>
@@ -43,7 +85,25 @@ function Outcome({ r, call, before, day }: { r: Settled; call: Call; before: Day
   );
 }
 
-function Dial({ label, value, set, low, high, by, unit, marks }: { label: string; value: number; set: (n: number) => void; low: number; high: number; by: number; unit: (n: number) => string; marks: { name: string; at: number }[] }) {
+function Dial({
+  label,
+  value,
+  set,
+  low,
+  high,
+  by,
+  unit,
+  marks,
+}: {
+  label: string;
+  value: number;
+  set: (n: number) => void;
+  low: number;
+  high: number;
+  by: number;
+  unit: (n: number) => string;
+  marks: { name: string; at: number }[];
+}) {
   const to = (n: number) => set(Math.min(high, Math.max(low, n)));
   return (
     <div>
@@ -52,17 +112,40 @@ function Dial({ label, value, set, low, high, by, unit, marks }: { label: string
         <output className="display text-3xl tabular-nums">{unit(value)}</output>
       </p>
       <div className="mt-1 flex items-center gap-2">
-        <Quiet aria-label={`${label}: less`} className="w-11 shrink-0 px-0" onClick={() => to(value - by)}>
+        <Quiet
+          aria-label={`${label}: less`}
+          className="w-11 shrink-0 px-0"
+          onClick={() => to(value - by)}
+        >
           <Minus className="size-4" aria-hidden />
         </Quiet>
-        <input type="range" aria-label={label} aria-valuetext={unit(value)} min={low} max={high} step={1} value={value} onChange={(e) => to(Number(e.target.value))} className="h-11 min-w-0 flex-1 accent-chart" />
-        <Quiet aria-label={`${label}: more`} className="w-11 shrink-0 px-0" onClick={() => to(value + by)}>
+        <input
+          type="range"
+          aria-label={label}
+          aria-valuetext={unit(value)}
+          min={low}
+          max={high}
+          step={1}
+          value={value}
+          onChange={(e) => to(Number(e.target.value))}
+          className="h-11 min-w-0 flex-1 accent-chart"
+        />
+        <Quiet
+          aria-label={`${label}: more`}
+          className="w-11 shrink-0 px-0"
+          onClick={() => to(value + by)}
+        >
           <Plus className="size-4" aria-hidden />
         </Quiet>
       </div>
       <p className="flex flex-wrap gap-x-4 text-[15px] text-muted">
         {marks.map((m) => (
-          <button key={m.name} type="button" onClick={() => to(Math.round(m.at))} className="min-h-9 underline decoration-dotted underline-offset-3">
+          <button
+            key={m.name}
+            type="button"
+            onClick={() => to(Math.round(m.at))}
+            className="min-h-9 underline decoration-dotted underline-offset-3"
+          >
             {m.name}: <span className="font-semibold tabular-nums">{unit(m.at)}</span>
           </button>
         ))}
@@ -76,7 +159,11 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
   const [wind, setWind] = useState(Math.round(forecastGwh(tomorrow)));
   const [price, setPrice] = useState(Math.round(average(today)));
   return (
-    <section id="call" aria-label="Your call for tomorrow" className="flex scroll-mt-16 flex-col gap-5">
+    <section
+      id="call"
+      aria-label="Your call for tomorrow"
+      className="flex scroll-mt-16 flex-col gap-5"
+    >
       <h2 className="display text-3xl">What’ll {weekday(tomorrow.date)} bring?</h2>
       <div>
         <Speaker />
@@ -89,10 +176,32 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
         </div>
       </div>
       <ForecastChart today={today} tomorrow={tomorrow} />
-      <Dial label="Wind tomorrow" value={wind} set={setWind} low={0} high={600} by={5} unit={(n) => `${num(n)} GWh`} marks={[{ name: "Today", at: gwh(today, "wind") }, { name: "Forecast", at: forecastGwh(tomorrow) }]} />
-      <Dial label="Average price tomorrow" value={price} set={setPrice} low={0} high={Math.max(200, Math.ceil((average(today) * 2) / 50) * 50)} by={1} unit={(n) => pounds(n)} marks={[{ name: "Today", at: average(today) }]} />
+      <Dial
+        label="Wind tomorrow"
+        value={wind}
+        set={setWind}
+        low={0}
+        high={600}
+        by={5}
+        unit={(n) => `${num(n)} GWh`}
+        marks={[
+          { name: "Today", at: gwh(today, "wind") },
+          { name: "Forecast", at: forecastGwh(tomorrow) },
+        ]}
+      />
+      <Dial
+        label="Average price tomorrow"
+        value={price}
+        set={setPrice}
+        low={0}
+        high={Math.max(200, Math.ceil((average(today) * 2) / 50) * 50)}
+        by={1}
+        unit={(n) => pounds(n)}
+        marks={[{ name: "Today", at: average(today) }]}
+      />
       <p className="text-[15px] text-muted">
-        There’s {FULL} points for each. You lose one for every {LOSE.gwh} GWh you’re out, and one for every {pounds(LOSE.pounds)}. The price is the day’s average of the market index price.
+        There’s {FULL} points for each. You lose one for every {LOSE.gwh} GWh you’re out, and one
+        for every {pounds(LOSE.pounds)}. The price is the day’s average of the market index price.
       </p>
       <Go className="w-full" onClick={() => onCall({ wind, price })}>
         Lock it in and go to bed
@@ -101,7 +210,21 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
   );
 }
 
-function Report({ days, on, at, onAt, who, onWho }: { days: Day[]; on: number; at: number | null; onAt: (n: number | null) => void; who: Cast; onWho: (w: Cast) => void }) {
+function Report({
+  days,
+  on,
+  at,
+  onAt,
+  who,
+  onWho,
+}: {
+  days: Day[];
+  on: number;
+  at: number | null;
+  onAt: (n: number | null) => void;
+  who: Cast;
+  onWho: (w: Cast) => void;
+}) {
   const day = days[on];
   const play = usePlaying(day.price.length, at, onAt);
   return (
@@ -138,7 +261,9 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
     <section className="flex flex-col gap-4">
       <div>
         <h1 className="display text-5xl">{NAME}</h1>
-        <p className="mt-2 text-lg">Guess tomorrow’s wind and what power will cost. Every day in here really happened.</p>
+        <p className="mt-2 text-lg">
+          Guess tomorrow’s wind and what power will cost. Every day in here really happened.
+        </p>
       </div>
       <ol className="flex list-decimal flex-col gap-1 pl-5">
         <li>See how the day went, and who generated the power.</li>
@@ -149,14 +274,23 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
         <h2 className="display text-xl">Pick a week</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {(Object.keys(KINDS) as Kind[]).map((k) => (
-            <button key={k} type="button" onClick={() => onPick(k)} className="rounded-xl border-2 border-edge px-4 py-3 text-left hover:bg-soft">
+            <button
+              key={k}
+              type="button"
+              onClick={() => onPick(k)}
+              className="rounded-xl border-2 border-edge px-4 py-3 text-left hover:bg-soft"
+            >
               <span className="display block text-lg">{KINDS[k].name}</span>
               <span className="block text-[15px] text-muted">{KINDS[k].says}</span>
             </button>
           ))}
         </div>
       </div>
-      {best !== null && <p className="text-muted">Your best week so far: {best} out of {ROUNDS * FULL * 2}.</p>}
+      {best !== null && (
+        <p className="text-muted">
+          Your best week so far: {best} out of {ROUNDS * FULL * 2}.
+        </p>
+      )}
     </section>
   );
 }
@@ -164,7 +298,10 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
 function End({ all, week, onAgain }: { all: Settled[]; week: Day[]; onAgain: () => void }) {
   const total = banked(all);
   const e = ending(total);
-  const [wind, price] = [all.reduce((n, r) => n + r.windPoints, 0), all.reduce((n, r) => n + r.pricePoints, 0)];
+  const [wind, price] = [
+    all.reduce((n, r) => n + r.windPoints, 0),
+    all.reduce((n, r) => n + r.pricePoints, 0),
+  ];
   const beat = all.filter((r) => r.windOff < Math.abs(r.forecast - r.wind)).length;
   return (
     <section aria-label="How the week went" className="flex flex-col gap-4">
@@ -178,21 +315,35 @@ function End({ all, week, onAgain }: { all: Settled[]; week: Day[]; onAgain: () 
       <figure>
         <figcaption className="flex flex-wrap gap-x-4 text-[15px]">
           <span className="flex items-center gap-2">
-            <span aria-hidden className="size-3.5 rounded-[4px]" style={{ background: "var(--source-wind)" }} />
+            <span
+              aria-hidden
+              className="size-3.5 rounded-[4px]"
+              style={{ background: "var(--source-wind)" }}
+            />
             Wind, {wind}
           </span>
           <span className="flex items-center gap-2">
-            <span aria-hidden className="size-3.5 rounded-[4px]" style={{ background: "var(--source-abroad)" }} />
+            <span
+              aria-hidden
+              className="size-3.5 rounded-[4px]"
+              style={{ background: "var(--source-abroad)" }}
+            />
             Price, {price}
           </span>
         </figcaption>
         <ul className="mt-2 flex flex-col gap-1">
           {all.map((r, i) => (
-            <li key={week[i].date} className="grid grid-cols-[3rem_minmax(0,1fr)_2.5rem] items-center gap-2 tabular-nums">
+            <li
+              key={week[i].date}
+              className="grid grid-cols-[3rem_minmax(0,1fr)_2.5rem] items-center gap-2 tabular-nums"
+            >
               <span>{weekday(week[i].date).slice(0, 3)}</span>
               <span className="flex h-5 gap-0.5 rounded-r-[4px] bg-soft">
                 <span style={{ width: `${r.windPoints}%`, background: "var(--source-wind)" }} />
-                <span className="rounded-r-[4px]" style={{ width: `${r.pricePoints}%`, background: "var(--source-abroad)" }} />
+                <span
+                  className="rounded-r-[4px]"
+                  style={{ width: `${r.pricePoints}%`, background: "var(--source-abroad)" }}
+                />
               </span>
               <span className="text-right font-semibold">{r.total}</span>
             </li>
@@ -200,17 +351,41 @@ function End({ all, week, onAgain }: { all: Settled[]; week: Day[]; onAgain: () 
         </ul>
       </figure>
       <p>
-        You were closer than the official wind forecast on <strong>{beat} of the {all.length} days</strong>.
+        You were closer than the official wind forecast on{" "}
+        <strong>
+          {beat} of the {all.length} days
+        </strong>
+        .
       </p>
       <Verdict tone="fair" title="For next time">
-        <p>{beat < 4 ? "The forecast’s often too high, as it doesn’t know which turbines will be told to stop when the wires are full. The windier it is, the more you should knock off." : price < 250 ? "For the price, start from today’s and move it by how the wind’s changing. Then look at the calendar, as Mondays are often dearer and Saturdays cheaper." : "You’ve got the hang of this. Try a week that’s all over the place."}</p>
+        <p>
+          {beat < 4
+            ? "The forecast’s often too high, as it doesn’t know which turbines will be told to stop when the wires are full. The windier it is, the more you should knock off."
+            : price < 250
+              ? "For the price, start from today’s and move it by how the wind’s changing. Then look at the calendar, as Mondays are often dearer and Saturdays cheaper."
+              : "You’ve got the hang of this. Try a week that’s all over the place."}
+        </p>
       </Verdict>
       <Go onClick={onAgain}>Play another week</Go>
     </section>
   );
 }
 
-function Week({ days, start, game, set, onAgain, best }: { days: Day[]; start: number; game: Game; set: (g: Game) => void; onAgain: () => void; best: (n: number) => void }) {
+function Week({
+  days,
+  start,
+  game,
+  set,
+  onAgain,
+  best,
+}: {
+  days: Day[];
+  start: number;
+  game: Game;
+  set: (g: Game) => void;
+  onAgain: () => void;
+  best: (n: number) => void;
+}) {
   const [at, setAt] = useState<number | null>(null);
   const [who, setWho] = useState<Cast>("gail");
   const top = useRef<HTMLDivElement>(null);
@@ -236,7 +411,11 @@ function Week({ days, start, game, set, onAgain, best }: { days: Day[]; start: n
           <strong>{total}</strong> points
         </p>
         {!over && (
-          <button type="button" onClick={() => document.getElementById("call")?.scrollIntoView()} className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3">
+          <button
+            type="button"
+            onClick={() => document.getElementById("call")?.scrollIntoView()}
+            className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3"
+          >
             Your call
             <ArrowDown className="size-4" aria-hidden />
           </button>
@@ -246,13 +425,21 @@ function Week({ days, start, game, set, onAgain, best }: { days: Day[]; start: n
         <Scene day={day} at={at} onPick={setWho} className="mx-auto block w-full max-w-[560px]" />
       </div>
       <div className="relative mx-auto -mt-3 flex max-w-[720px] flex-col gap-7 rounded-t-2xl bg-card px-4 pt-5 pb-10 text-text sm:mb-10 sm:rounded-2xl sm:px-7">
-        {over && <End all={all} week={days.slice(start + 1, start + ROUNDS + 1)} onAgain={onAgain} />}
+        {over && (
+          <End all={all} week={days.slice(start + 1, start + ROUNDS + 1)} onAgain={onAgain} />
+        )}
         <header>
           <p className="font-semibold text-muted">{dayName(day.date)}</p>
-          {over ? <h2 className="display text-3xl">{headline(day)}</h2> : <h1 className="display text-4xl text-balance">{headline(day)}</h1>}
+          {over ? (
+            <h2 className="display text-3xl">{headline(day)}</h2>
+          ) : (
+            <h1 className="display text-4xl text-balance">{headline(day)}</h1>
+          )}
           <p className="mt-1.5 text-[17px]">{standfirst(day)}</p>
         </header>
-        {last && <Outcome r={last} call={game.calls[n - 1]} before={days[start + n - 1]} day={day} />}
+        {last && (
+          <Outcome r={last} call={game.calls[n - 1]} before={days[start + n - 1]} day={day} />
+        )}
         <Report days={days} on={start + n} at={at} onAt={setAt} who={who} onWho={setWho} />
         {!over && <Guess key={day.date} days={days} at={start + n} onCall={go} />}
       </div>
@@ -269,14 +456,19 @@ export function GridGame() {
   useEffect(() => {
     let gone = false;
     fetch(`${DATA}days.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<Day[]>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) =>
+        r.ok ? (r.json() as Promise<Day[]>) : Promise.reject(new Error(String(r.status))),
+      )
       .then((all) => !gone && setDays(all))
       .catch(() => !gone && setFailed(true));
     return () => {
       gone = true;
     };
   }, [tries]);
-  const start = useMemo(() => (days && game ? days.findIndex((d) => d.date === game.from) : -1), [days, game]);
+  const start = useMemo(
+    () => (days && game ? days.findIndex((d) => d.date === game.from) : -1),
+    [days, game],
+  );
   if (!days)
     return (
       <div className="mx-auto max-w-[720px] px-4 py-16 text-center">
@@ -298,7 +490,17 @@ export function GridGame() {
       </div>
     );
   if (game && start >= 0)
-    return <Week key={game.from} days={days} start={start} game={game} set={setGame} onAgain={() => setGame(null)} best={(n) => setBest(best === null ? n : Math.max(best, n))} />;
+    return (
+      <Week
+        key={game.from}
+        days={days}
+        start={start}
+        game={game}
+        set={setGame}
+        onAgain={() => setGame(null)}
+        best={(n) => setBest(best === null ? n : Math.max(best, n))}
+      />
+    );
   const windy = days.reduce((a, b) => (gwh(a, "wind") > gwh(b, "wind") ? a : b));
   return (
     <div>

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+
 import { usePlaying } from "@/components/charts";
 import { StationMap } from "@/components/map";
 import { Now } from "@/components/now";
 import { Pick } from "@/components/ui";
-import { average, dayName, gwh, type Day } from "@/lib/day";
 import { pounds } from "@/lib/cast";
+import { average, dayName, gwh, type Day } from "@/lib/day";
 import { num } from "@/lib/units";
 
 const SPANS = { now: "Right now", day: "Pick a day", year: "Whole year" } as const;
@@ -21,11 +22,25 @@ export function Explore({ days }: { days: Day[] }) {
   const day = days.find((d) => d.date === date) ?? days[0];
   const play = usePlaying(day.price.length, at, setAt);
   return (
-    <section aria-label="Map of every power station" className="mt-8 flex flex-col gap-3 border-t border-edge pt-6">
+    <section
+      aria-label="Map of every power station"
+      className="mt-8 flex flex-col gap-3 border-t border-edge pt-6"
+    >
       <h2 className="display text-3xl">Every power station, on a map</h2>
-      <p>See who generated what, what they earned for it, and who was told to stop. Tap a circle to see what it was up to.</p>
+      <p>
+        See who generated what, what they earned for it, and who was told to stop. Tap a circle to
+        see what it was up to.
+      </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Pick label="Over how long" options={(Object.keys(SPANS) as (keyof typeof SPANS)[]).filter((s) => s !== "now" || !ALONE)} names={SPANS} value={span} onChange={setSpan} />
+        <Pick
+          label="Over how long"
+          options={(Object.keys(SPANS) as (keyof typeof SPANS)[]).filter(
+            (s) => s !== "now" || !ALONE,
+          )}
+          names={SPANS}
+          value={span}
+          onChange={setSpan}
+        />
         {span === "day" && (
           <input
             type="date"
@@ -44,10 +59,15 @@ export function Explore({ days }: { days: Day[] }) {
       </div>
       {span === "day" && (
         <p className="font-semibold">
-          {dayName(day.date)}: {num(gwh(day, "wind"))} GWh of wind, and {pounds(average(day))} a MWh.
+          {dayName(day.date)}: {num(gwh(day, "wind"))} GWh of wind, and {pounds(average(day))} a
+          MWh.
         </p>
       )}
-      {span === "now" ? <Now days={days} /> : <StationMap days={days} day={span === "day" ? day : null} play={play} />}
+      {span === "now" ? (
+        <Now days={days} />
+      ) : (
+        <StationMap days={days} day={span === "day" ? day : null} play={play} />
+      )}
     </section>
   );
 }

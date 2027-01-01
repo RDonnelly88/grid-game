@@ -1,10 +1,20 @@
 "use client";
 
 import { useMemo, useState, type PointerEvent } from "react";
+
 import { WhichPrice, colour, useWidth } from "@/components/charts";
-import { cn } from "@/lib/cn";
 import { pounds } from "@/lib/cast";
-import { MADE_NAMES, average, averageOver, dayName, earned, earnedOver, gwh, type Day } from "@/lib/day";
+import { cn } from "@/lib/cn";
+import {
+  MADE_NAMES,
+  average,
+  averageOver,
+  dayName,
+  earned,
+  earnedOver,
+  gwh,
+  type Day,
+} from "@/lib/day";
 import { hash } from "@/lib/random";
 import { num } from "@/lib/units";
 
@@ -14,20 +24,30 @@ type Paid = (typeof PAID)[number];
 /** What each MWh fetched over some days, for everyone who generated any, against the average. */
 function Bars({ days }: { days: Day[] }) {
   const avg = averageOver(days);
-  const got = PAID.filter((m) => days.some((d) => gwh(d, m) >= 0.5)).map((m) => ({ m, is: earnedOver(days, m) }));
+  const got = PAID.filter((m) => days.some((d) => gwh(d, m) >= 0.5)).map((m) => ({
+    m,
+    is: earnedOver(days, m),
+  }));
   const top = Math.max(avg, ...got.map((g) => g.is)) * 1.02;
   const at = `${Math.max(0, (avg / top) * 100)}%`;
   return (
     <ul className="mt-2 flex flex-col gap-1.5">
       {got.map(({ m, is }) => (
-        <li key={m} className="grid grid-cols-[4.5rem_minmax(0,1fr)_6.5rem] items-center gap-2 text-[15px]">
+        <li
+          key={m}
+          className="grid grid-cols-[4.5rem_minmax(0,1fr)_6.5rem] items-center gap-2 text-[15px]"
+        >
           <span>{MADE_NAMES[m]}</span>
           <span className="relative block h-5">
-            <span className="block h-full rounded-r-[4px]" style={{ width: `${Math.max(0.5, (is / top) * 100)}%`, background: colour(m) }} />
+            <span
+              className="block h-full rounded-r-[4px]"
+              style={{ width: `${Math.max(0.5, (is / top) * 100)}%`, background: colour(m) }}
+            />
             <span aria-hidden className="absolute -inset-y-1 w-0.5 bg-text" style={{ left: at }} />
           </span>
           <span className="text-right whitespace-nowrap tabular-nums">
-            <strong>{pounds(is)}</strong> <span className="text-muted">{avg > 0 && `${num((is / avg) * 100)}%`}</span>
+            <strong>{pounds(is)}</strong>{" "}
+            <span className="text-muted">{avg > 0 && `${num((is / avg) * 100)}%`}</span>
           </span>
         </li>
       ))}
@@ -41,22 +61,41 @@ type Span = keyof typeof SPANS;
 /** What each MWh earned on a day, over the month up to it, or over the year. */
 export function EarnedChart({ days, at }: { days: Day[]; at: number }) {
   const [span, setSpan] = useState<Span>("day");
-  const some = span === "day" ? [days[at]] : span === "month" ? days.slice(Math.max(0, at - 29), at + 1) : days;
+  const some =
+    span === "day"
+      ? [days[at]]
+      : span === "month"
+        ? days.slice(Math.max(0, at - 29), at + 1)
+        : days;
   return (
     <figure>
       <figcaption className="font-bold">What each MWh earned</figcaption>
       <div role="group" aria-label="Over how long" className="mt-1.5 grid grid-cols-3 gap-1.5">
         {(Object.keys(SPANS) as Span[]).map((s) => (
-          <button key={s} type="button" aria-pressed={span === s} onClick={() => setSpan(s)} className={cn("min-h-11 rounded-xl border px-1 text-[15px] font-semibold", span === s ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft")}>
+          <button
+            key={s}
+            type="button"
+            aria-pressed={span === s}
+            onClick={() => setSpan(s)}
+            className={cn(
+              "min-h-11 rounded-xl border px-1 text-[15px] font-semibold",
+              span === s ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft",
+            )}
+          >
             {SPANS[s]}
           </button>
         ))}
       </div>
       <p className="mt-2 text-[15px] text-muted">
-        The GWA: the market index price, weighted by when they generated it. The line’s the average price, {pounds(averageOver(some))}.
+        The GWA: the market index price, weighted by when they generated it. The line’s the average
+        price, {pounds(averageOver(some))}.
       </p>
       <Bars days={some} />
-      <p className="mt-2 text-[15px]">{span === "day" ? "They’re often close on any one day. Try the whole year." : "The gaps open up over time, as windy and sunny days are cheaper all day long, and gas runs most on the dear ones."}</p>
+      <p className="mt-2 text-[15px]">
+        {span === "day"
+          ? "They’re often close on any one day. Try the whole year."
+          : "The gaps open up over time, as windy and sunny days are cheaper all day long, and gas runs most on the dear ones."}
+      </p>
     </figure>
   );
 }
@@ -69,14 +108,24 @@ const MOST = 200;
 function Dots({ days }: { days: Day[] }) {
   const { ref, width } = useWidth();
   const [near, setNear] = useState<{ m: Paid; i: number } | null>(null);
-  const x = (part: number) => EDGE + (Math.max(0, Math.min(MOST, part)) / MOST) * (width - EDGE * 2);
+  const x = (part: number) =>
+    EDGE + (Math.max(0, Math.min(MOST, part)) / MOST) * (width - EDGE * 2);
   const all = useMemo(
     () =>
       PAID.flatMap((m, row) =>
         days.flatMap((d, i) => {
           const avg = average(d);
           // There's no saying what share of nothing it was
-          return avg > 1 ? [{ m, i, part: (earned(d, m) / avg) * 100, y: row * ROW + 26 + (hash(`${d.date}:${m}`) % 28) }] : [];
+          return avg > 1
+            ? [
+                {
+                  m,
+                  i,
+                  part: (earned(d, m) / avg) * 100,
+                  y: row * ROW + 26 + (hash(`${d.date}:${m}`) % 28),
+                },
+              ]
+            : [];
         }),
       ),
     [days],
@@ -96,17 +145,38 @@ function Dots({ days }: { days: Day[] }) {
       <p aria-live="polite" className="min-h-12 text-[15px]">
         {near && on ? (
           <>
-            <strong>{dayName(on.date)}:</strong> {MADE_NAMES[near.m].toLowerCase()} earned {pounds(earned(on, near.m))}, and the average was {pounds(average(on))}.
+            <strong>{dayName(on.date)}:</strong> {MADE_NAMES[near.m].toLowerCase()} earned{" "}
+            {pounds(earned(on, near.m))}, and the average was {pounds(average(on))}.
           </>
         ) : (
           "Each dot’s a day. Tap one to see which."
         )}
       </p>
-      <svg width={width} height={height} role="img" aria-label="Every day of the year, by what each source earned as a share of that day’s average price. Wind and nuclear stay close to 100%, solar spreads from below nothing to well over, and gas is nearly always above." className="block touch-pan-y select-none" onPointerDown={point} onPointerMove={(e) => e.pointerType === "mouse" && point(e)}>
+      <svg
+        width={width}
+        height={height}
+        role="img"
+        aria-label="Every day of the year, by what each source earned as a share of that day’s average price. Wind and nuclear stay close to 100%, solar spreads from below nothing to well over, and gas is nearly always above."
+        className="block touch-pan-y select-none"
+        onPointerDown={point}
+        onPointerMove={(e) => e.pointerType === "mouse" && point(e)}
+      >
         {[0, 50, 100, 150, 200].map((p) => (
           <g key={p}>
-            <line x1={x(p)} x2={x(p)} y1="0" y2={height - 20} className={p === 100 ? "stroke-text" : "stroke-edge"} strokeWidth={p === 100 ? 1.5 : 1} />
-            <text x={x(p)} y={height - 4} textAnchor={p === 0 ? "start" : p === 200 ? "end" : "middle"} className="fill-muted text-[13px]">
+            <line
+              x1={x(p)}
+              x2={x(p)}
+              y1="0"
+              y2={height - 20}
+              className={p === 100 ? "stroke-text" : "stroke-edge"}
+              strokeWidth={p === 100 ? 1.5 : 1}
+            />
+            <text
+              x={x(p)}
+              y={height - 4}
+              textAnchor={p === 0 ? "start" : p === 200 ? "end" : "middle"}
+              className="fill-muted text-[13px]"
+            >
               {p}%
             </text>
           </g>
@@ -117,9 +187,29 @@ function Dots({ days }: { days: Day[] }) {
           </text>
         ))}
         {all.map((d) => (
-          <circle key={`${d.m}${d.i}`} cx={x(d.part)} cy={d.y} r="2.600" fill={colour(d.m)} opacity="0.55" />
+          <circle
+            key={`${d.m}${d.i}`}
+            cx={x(d.part)}
+            cy={d.y}
+            r="2.600"
+            fill={colour(d.m)}
+            opacity="0.55"
+          />
         ))}
-        {near && all.filter((d) => d.m === near.m && d.i === near.i).map((d) => <circle key="near" cx={x(d.part)} cy={d.y} r="6" fill={colour(d.m)} className="stroke-text" strokeWidth="2" />)}
+        {near &&
+          all
+            .filter((d) => d.m === near.m && d.i === near.i)
+            .map((d) => (
+              <circle
+                key="near"
+                cx={x(d.part)}
+                cy={d.y}
+                r="6"
+                fill={colour(d.m)}
+                className="stroke-text"
+                strokeWidth="2"
+              />
+            ))}
       </svg>
     </div>
   );
@@ -135,19 +225,31 @@ export function Year({ days }: { days: Day[] }) {
         .map((month) => ({ month, all: days.filter((d) => d.date.startsWith(month)) }))
         // The odd day or two either end isn't a month
         .filter((m) => m.all.length > 20)
-        .map(({ month, all }) => ({ month, avg: averageOver(all), got: PAID.map((m) => earnedOver(all, m)) })),
+        .map(({ month, all }) => ({
+          month,
+          avg: averageOver(all),
+          got: PAID.map((m) => earnedOver(all, m)),
+        })),
     [days],
   );
   return (
-    <section aria-label="A year of earnings" className="mt-8 flex flex-col gap-5 border-t border-edge pt-6">
+    <section
+      aria-label="A year of earnings"
+      className="mt-8 flex flex-col gap-5 border-t border-edge pt-6"
+    >
       <div>
         <h2 className="display text-3xl">Who earned what, all year</h2>
-        <p className="mt-1">Windy days are cheap days, for everyone. So wind earns a bit under the average, and gas, which runs most when it’s calm, earns well over it.</p>
+        <p className="mt-1">
+          Windy days are cheap days, for everyone. So wind earns a bit under the average, and gas,
+          which runs most when it’s calm, earns well over it.
+        </p>
       </div>
       <WhichPrice />
       <figure>
         <figcaption className="font-bold">What each MWh earned over the year</figcaption>
-        <p className="text-[15px] text-muted">The line’s the average price, {pounds(averageOver(days))}.</p>
+        <p className="text-[15px] text-muted">
+          The line’s the average price, {pounds(averageOver(days))}.
+        </p>
         <Bars days={days} />
       </figure>
       <figure>

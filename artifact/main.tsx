@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+
 import { Credits } from "@/components/credits";
 import { GridGame } from "@/components/game";
 
