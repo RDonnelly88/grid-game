@@ -104,7 +104,7 @@ Vercel deploys `main`. `sql/` sets the schema up, with a login for each job. Set
 
 | Secret | Login | Where it goes |
 | --- | --- | --- |
-| `DATABASE_URL` | `gridgame_reader`, which only reads | Vercel, and the repository's secrets |
+| `DATABASE_URL` | `gridgame_reader`, which only reads | Vercel, for production and previews, and the repository's secrets |
 | `LOADER_DATABASE_URL` | `gridgame_loader`, which reads and adds | The repository's secrets only |
 
 ```bash
