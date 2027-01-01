@@ -29,7 +29,7 @@ No `Co-Authored-By` or session lines in commits, and no "Generated with" footer 
 
 ## Pushing to one that's open
 
-1. Check it hasn't merged: `gh api repos/RDonnelly88/grid-game/pulls/<n> --jq '.state, .merged'`. Pushing to a merged one's branch brings the branch back and changes nothing else. If it has merged, start a new branch from `origin/main`. Merges are squashes, so compare with `git diff`, not `git log`.
+1. Check it hasn't merged: `gh api repos/RDonnelly88/watts-the-price/pulls/<n> --jq '.state, .merged'`. Pushing to a merged one's branch brings the branch back and changes nothing else. If it has merged, start a new branch from `origin/main`. Merges are squashes, so compare with `git diff`, not `git log`.
 2. Keep the title and body true to what it now does.
 
 ## Merging

@@ -5,6 +5,15 @@ const nextConfig = {
     // Next's bundled type-checker expects, so route Next through the TS CLI.
     useTypeScriptCli: true,
   },
+  // Where it was before it had a name
+  redirects: async () => [
+    {
+      source: "/:path*",
+      has: [{ type: "host", value: "grid-game-sepia.vercel.app" }],
+      destination: "https://wattstheprice.vercel.app/:path*",
+      permanent: true,
+    },
+  ],
   headers: async () => [
     {
       source: "/:path*",

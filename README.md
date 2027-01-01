@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="app/icon.svg" width="112" alt="The game's icon: a dark wind turbine with a red hub, on sunny yellow" />
+  <img src="app/icon.svg" width="112" alt="Watts the Price's icon: a dark wind turbine with a red hub, on sunny yellow" />
 </p>
 
-<h1 align="center">The grid game</h1>
+<h1 align="center">Watts the Price</h1>
 
 <p align="center"><strong>Guess tomorrow's wind, and what power will cost.</strong></p>
 
 <p align="center">
-  <a href="https://grid-game-sepia.vercel.app"><img alt="Play at grid-game-sepia.vercel.app" src="https://img.shields.io/badge/play-grid--game--sepia.vercel.app-d63a1a?style=for-the-badge&logo=vercel&logoColor=white" /></a>
+  <a href="https://wattstheprice.vercel.app"><img alt="Play at wattstheprice.vercel.app" src="https://img.shields.io/badge/play-wattstheprice.vercel.app-d63a1a?style=for-the-badge&logo=vercel&logoColor=white" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/RDonnelly88/grid-game/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RDonnelly88/grid-game/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
-  <a href="https://github.com/RDonnelly88/grid-game/actions/workflows/daily.yml"><img alt="Daily days" src="https://github.com/RDonnelly88/grid-game/actions/workflows/daily.yml/badge.svg?branch=main" /></a>
+  <a href="https://github.com/RDonnelly88/watts-the-price/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RDonnelly88/watts-the-price/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="https://github.com/RDonnelly88/watts-the-price/actions/workflows/daily.yml"><img alt="Daily days" src="https://github.com/RDonnelly88/watts-the-price/actions/workflows/daily.yml/badge.svg?branch=main" /></a>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-0b2f35?logo=nextdotjs&logoColor=white" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-0b2f35?logo=react&logoColor=61dafb" />
   <img alt="TypeScript 7" src="https://img.shields.io/badge/TypeScript-7-0b2f35?logo=typescript&logoColor=3178c6" />
@@ -41,10 +41,6 @@ Then there's what's behind it:
 - **The charts.** What the power came from, what it cost each half hour, and what each kind earned for it.
 
 There's no account, and scores stay in the player's browser.
-
-> [!NOTE]
-> The name isn't settled. To change it, change `NAME` in `lib/site.ts`: every page, the phone icon and the one-file
-> build read it from there. Nothing in the code, the database or anyone's saved game is named after it.
 
 ## Running it
 
