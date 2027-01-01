@@ -40,7 +40,8 @@ Then there's what's behind it:
   for what it planned, what it was told to change, and what it generated.
 - **The charts.** What the power came from, what it cost each half hour, and what each kind earned for it.
 
-There's no account, and scores stay in the player's browser.
+There's no account, and scores stay in the player's browser. **Beat my score** sends somebody else the same week, with the
+score to beat in the link.
 
 ## Running it
 

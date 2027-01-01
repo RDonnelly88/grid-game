@@ -9,10 +9,13 @@ export const ROUNDS = 7;
 const BEFORE = 30;
 
 export type Call = { wind: number; price: number };
-export type Game = { from: string; calls: Call[] };
+/** `beat` is the score to beat, if somebody sent them the week. */
+export type Game = { from: string; calls: Call[]; beat?: number };
 
 /** Points for each guess that's spot on, and how far out loses you one of them */
 export const FULL = 50;
+/** What a perfect week would get. */
+export const MOST = ROUNDS * FULL * 2;
 export const LOSE = { gwh: 2, pounds: 1 };
 const points = (off: number, each: number) => Math.max(0, FULL - Math.round(off / each));
 
@@ -75,6 +78,9 @@ export function pickWeek(days: Day[], kind: Kind, luck: number) {
 }
 
 const isNumber = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+export const isScore = (n: unknown): n is number =>
+  Number.isInteger(n) && (n as number) >= 0 && (n as number) <= MOST;
+
 /** A saved game, if it's still one that can be played. */
 export function readGame(v: unknown): Game | null {
   const g = v as Game | null;
@@ -82,11 +88,15 @@ export function readGame(v: unknown): Game | null {
     return null;
   }
   return g.calls.every((c) => c && isNumber(c.wind) && isNumber(c.price))
-    ? { from: g.from, calls: g.calls.map(({ wind, price }) => ({ wind, price })) }
+    ? {
+        from: g.from,
+        calls: g.calls.map(({ wind, price }) => ({ wind, price })),
+        ...(isScore(g.beat) && { beat: g.beat }),
+      }
     : null;
 }
 
-/** How the week's summed up, out of 700. */
+/** How the week's summed up. */
 export function ending(total: number) {
   if (total >= 580) {
     return { title: "Blew it away", says: "The Met Office would like a word. Mostly “how”." };

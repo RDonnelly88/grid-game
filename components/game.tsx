@@ -2,9 +2,10 @@
 
 import { ArrowDown, Minus, Plus } from "lucide-react";
 import { motion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Bubble, WhoTo } from "@/components/bubble";
+import { ChallengeButton, HeadToHead, Offer } from "@/components/challenge";
 import { DayCharts, ForecastChart, usePlaying } from "@/components/charts";
 import { Counter } from "@/components/counter";
 import { EarnedChart, Year } from "@/components/earned";
@@ -28,6 +29,7 @@ import {
   why,
   type Cast,
 } from "@/lib/cast";
+import { readChallenge, stillHere } from "@/lib/challenge";
 import { average, dayName, forecastGwh, gwh, weekday, type Day } from "@/lib/day";
 import { POP, SETTLE } from "@/lib/motion";
 import { useDays } from "@/lib/queries";
@@ -38,6 +40,7 @@ import {
   FULL,
   KINDS,
   LOSE,
+  MOST,
   ROUNDS,
   banked,
   ending,
@@ -277,6 +280,16 @@ function Report({
   );
 }
 
+function How() {
+  return (
+    <ol className="flex list-decimal flex-col gap-1 pl-5">
+      <li>See how the day went, and who generated the power.</li>
+      <li>Say how windy tomorrow will be, and the average price.</li>
+      <li>Find out how close you were, and why it went the way it did.</li>
+    </ol>
+  );
+}
+
 function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null }) {
   return (
     <section className="flex flex-col gap-4">
@@ -286,11 +299,7 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
           Guess tomorrow’s wind and what power will cost. Every day in here really happened.
         </p>
       </div>
-      <ol className="flex list-decimal flex-col gap-1 pl-5">
-        <li>See how the day went, and who generated the power.</li>
-        <li>Say how windy tomorrow will be, and the average price.</li>
-        <li>Find out how close you were, and why it went the way it did.</li>
-      </ol>
+      <How />
       <div>
         <h2 className="display text-xl">Pick a week</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -309,7 +318,7 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
       </div>
       {best !== null && (
         <p className="text-muted">
-          Your best week so far: {best} out of {ROUNDS * FULL * 2}.
+          Your best week so far: {best} out of {MOST}.
         </p>
       )}
     </section>
@@ -319,11 +328,13 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
 function End({
   all,
   week,
+  game,
   fresh,
   onAgain,
 }: {
   all: Settled[];
   week: Day[];
+  game: Game;
   fresh: boolean;
   onAgain: () => void;
 }) {
@@ -342,8 +353,9 @@ function End({
       </div>
       <p className="display text-5xl tabular-nums">
         <Counter value={total} from={fresh ? 0 : total} />{" "}
-        <span className="text-2xl text-muted">out of {ROUNDS * FULL * 2}</span>
+        <span className="text-2xl text-muted">out of {MOST}</span>
       </p>
+      {game.beat !== undefined && <HeadToHead mine={total} theirs={game.beat} fresh={fresh} />}
       <figure>
         <figcaption className="flex flex-wrap gap-x-4 text-[15px]">
           <span className="flex items-center gap-2">
@@ -406,7 +418,10 @@ function End({
               : "You’ve got the hang of this. Try a week that’s all over the place."}
         </p>
       </Verdict>
-      <Go onClick={onAgain}>Play another week</Go>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Go onClick={onAgain}>Play another week</Go>
+        <ChallengeButton from={game.from} beat={total} />
+      </div>
     </section>
   );
 }
@@ -454,7 +469,7 @@ function Week({
           <strong>
             <Counter value={total} />
           </strong>{" "}
-          points
+          {game.beat === undefined || over ? "points" : `of ${game.beat} to beat`}
         </p>
         {!over && (
           <button
@@ -475,6 +490,7 @@ function Week({
           <End
             all={all}
             week={days.slice(start + 1, start + ROUNDS + 1)}
+            game={game}
             fresh={fresh}
             onAgain={onAgain}
           />
@@ -505,10 +521,34 @@ function Week({
   );
 }
 
+/** What's there before a week starts: a day's weather, and a card below it. */
+function Front({ day, children }: { day: Day; children: ReactNode }) {
+  return (
+    <main>
+      <div className="relative overflow-hidden">
+        <Scene day={day} at={null} className="mx-auto block w-full max-w-[560px]" />
+      </div>
+      <div className="relative mx-auto -mt-3 max-w-[720px] rounded-t-2xl bg-card px-4 pt-6 pb-10 text-text sm:mb-10 sm:rounded-2xl sm:px-7">
+        {children}
+      </div>
+    </main>
+  );
+}
+
 export function GridGame() {
   const { data: days, isError, refetch } = useDays();
   const { value: game, set: setGame } = useStored(PLAYING);
   const { value: best, set: setBest } = useStored(BEST);
+  // Every page is drawn without an address first, and the days aren't in by then, so this is only ever seen in a browser
+  const [asked, setAsked] = useState(() =>
+    typeof window === "undefined" ? null : readChallenge(window.location.search),
+  );
+  const answer = () => {
+    setAsked(null);
+    // Or it'd be asked again every time the page was opened
+    window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo(0, 0);
+  };
   const start = useMemo(
     () => (days && game ? days.findIndex((d) => d.date === game.from) : -1),
     [days, game],
@@ -528,6 +568,26 @@ export function GridGame() {
       </main>
     );
   }
+  const challenge = asked && stillHere(days, asked) ? asked : null;
+  if (challenge) {
+    const same = game?.from === challenge.from ? game : null;
+    return (
+      <Front day={days.find((d) => d.date === challenge.from)!}>
+        <Offer
+          challenge={challenge}
+          losing={!same && !!game && start >= 0 && game.calls.length % ROUNDS > 0}
+          onTake={() => {
+            // Already on it, or done with it: what they've called stands
+            setGame({ ...challenge, calls: same?.calls ?? [] });
+            answer();
+          }}
+          onLeave={answer}
+        >
+          <How />
+        </Offer>
+      </Front>
+    );
+  }
   if (game && start >= 0) {
     return (
       <Week
@@ -543,21 +603,22 @@ export function GridGame() {
   }
   const windy = days.reduce((a, b) => (gwh(a, "wind") > gwh(b, "wind") ? a : b));
   return (
-    <main>
-      <div className="relative overflow-hidden">
-        <Scene day={windy} at={null} className="mx-auto block w-full max-w-[560px]" />
-      </div>
-      <div className="relative mx-auto -mt-3 max-w-[720px] rounded-t-2xl bg-card px-4 pt-6 pb-10 text-text sm:mb-10 sm:rounded-2xl sm:px-7">
-        <Pick
-          best={best}
-          onPick={(k) => {
-            setGame({ from: days[pickWeek(days, k, Math.random())].date, calls: [] });
-            window.scrollTo(0, 0);
-          }}
-        />
-        <Explore days={days} />
-        <Year days={days} />
-      </div>
-    </main>
+    <Front day={windy}>
+      {asked && (
+        <p role="status" className="mb-5 rounded-xl bg-fair-soft px-4 py-3">
+          <strong>That week’s blown away.</strong> Only the past year’s kept, so the one you were
+          sent is gone. Pick another and send that back.
+        </p>
+      )}
+      <Pick
+        best={best}
+        onPick={(k) => {
+          setGame({ from: days[pickWeek(days, k, Math.random())].date, calls: [] });
+          answer();
+        }}
+      />
+      <Explore days={days} />
+      <Year days={days} />
+    </Front>
   );
 }
