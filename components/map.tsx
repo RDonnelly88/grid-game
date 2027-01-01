@@ -323,7 +323,7 @@ function Drawing({
     if (far(near) < 26 * per) onPick(near.id);
   };
   // Biggest first, so the wee ones are on top, and whichever's picked is on top of them all
-  const order = [...seen].toSorted(
+  const order = seen.toSorted(
     (a, b) => Number(a.id === picked) - Number(b.id === picked) || sizeOf(b) - sizeOf(a),
   );
   return (
