@@ -62,17 +62,17 @@ npm run artifact    # the game as one page with its days beside it, in dist/
 
 ## Layout
 
-| | |
-|---|---|
+|                                 |                                                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
 | `app/`, `components/`, `hooks/` | The site. `components/scene.tsx` and `people.tsx` draw the characters, `map.tsx` the map |
-| `app/now/` | Today so far, asked of Elexon when somebody looks |
-| `lib/day.ts`, `lib/station.ts` | What a day and a power station are, and the sums on them |
-| `lib/cast.ts` | Who's in it, and what they say about a day, worked out from the day |
-| `lib/elexon.ts` | Reading Elexon's feeds |
-| `lib/site.ts` | The name, the address, and what it says about itself |
-| `scripts/` | Fetching days, checking them against the lock, and the one-file build |
-| `data/days.lock` | Which data the site's built from |
-| `sql/` | The database's tables and logins |
+| `app/now/`                      | Today so far, asked of Elexon when somebody looks                                        |
+| `lib/day.ts`, `lib/station.ts`  | What a day and a power station are, and the sums on them                                 |
+| `lib/cast.ts`                   | Who's in it, and what they say about a day, worked out from the day                      |
+| `lib/elexon.ts`                 | Reading Elexon's feeds                                                                   |
+| `lib/site.ts`                   | The name, the address, and what it says about itself                                     |
+| `scripts/`                      | Fetching days, checking them against the lock, and the one-file build                    |
+| `data/days.lock`                | Which data the site's built from                                                         |
+| `sql/`                          | The database's tables and logins                                                         |
 
 ## The days
 
@@ -103,10 +103,10 @@ answer for four minutes, so it's one set of requests however many people are loo
 
 Vercel deploys `main`. `sql/` sets the schema up, with a login for each job. Set their passwords in Supabase's SQL editor:
 
-| Secret | Login | Where it goes |
-| --- | --- | --- |
-| `DATABASE_URL` | `gridgame_reader`, which only reads | Vercel, for production and previews, and the repository's secrets |
-| `LOADER_DATABASE_URL` | `gridgame_loader`, which reads and adds | The repository's secrets only |
+| Secret                | Login                                   | Where it goes                                                     |
+| --------------------- | --------------------------------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL`        | `gridgame_reader`, which only reads     | Vercel, for production and previews, and the repository's secrets |
+| `LOADER_DATABASE_URL` | `gridgame_loader`, which reads and adds | The repository's secrets only                                     |
 
 ```bash
 DATABASE_URL="postgresql://gridgame_reader.<project ref>:<password>@<pooler host>:5432/postgres" npm run days

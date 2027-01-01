@@ -1,7 +1,16 @@
 import { expect, test } from "@playwright/test";
+
 import { NAME } from "../lib/site";
 
-const LIVE = { at: "2026-12-31T12:10:00.000Z", date: "2026-12-31", price: Array(25).fill(90), wind: 9.1, gas: 6.2, total: 30, all: { 1: { mw: Array(25).fill(120), about: true } } };
+const LIVE = {
+  at: "2026-12-31T12:10:00.000Z",
+  date: "2026-12-31",
+  price: Array(25).fill(90),
+  wind: 9.1,
+  gas: 6.2,
+  total: 30,
+  all: { 1: { mw: Array(25).fill(120), about: true } },
+};
 
 test.beforeEach(async ({ page }) => {
   // What's really happening changes, so the test has a day of its own
@@ -13,7 +22,9 @@ test("has its name on it, and fits the screen", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: NAME })).toBeVisible();
   await expect(page).toHaveTitle(NAME);
   await expect(page.getByText("9.1 GW of wind")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 });
 
 test("plays a whole week, and remembers the score", async ({ page }) => {

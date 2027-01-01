@@ -1,15 +1,30 @@
 import { Rich } from "@/components/rich";
-import { cn } from "@/lib/cn";
 import { CAST, type Cast } from "@/lib/cast";
+import { cn } from "@/lib/cn";
 
 const WHO = Object.keys(CAST) as Cast[];
-const INKS: Record<Cast, string> = { gail: "var(--source-wind)", ray: "var(--source-solar)", celia: "var(--source-nuclear)", bernie: "var(--source-gas)" };
+const INKS: Record<Cast, string> = {
+  gail: "var(--source-wind)",
+  ray: "var(--source-solar)",
+  celia: "var(--source-nuclear)",
+  bernie: "var(--source-gas)",
+};
 
 /** Which of them to hear from. */
 export const WhoTo = ({ who, onWho }: { who: Cast; onWho: (w: Cast) => void }) => (
   <div role="group" aria-label="Who to hear from" className="grid grid-cols-4 gap-1.5">
     {WHO.map((w) => (
-      <button key={w} type="button" aria-pressed={who === w} onClick={() => onWho(w)} className={cn("min-h-14 rounded-xl border-2 px-1 leading-tight", who === w ? "bg-soft" : "border-edge hover:bg-soft")} style={who === w ? { borderColor: INKS[w] } : undefined}>
+      <button
+        key={w}
+        type="button"
+        aria-pressed={who === w}
+        onClick={() => onWho(w)}
+        className={cn(
+          "min-h-14 rounded-xl border-2 px-1 leading-tight",
+          who === w ? "bg-soft" : "border-edge hover:bg-soft",
+        )}
+        style={who === w ? { borderColor: INKS[w] } : undefined}
+      >
         <span className="block font-bold">{CAST[w].name}</span>
         <span className="block text-sm text-muted">{CAST[w].role}</span>
       </button>

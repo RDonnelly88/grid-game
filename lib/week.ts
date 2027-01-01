@@ -21,18 +21,33 @@ export function settle(tomorrow: Day, call: Call) {
   const [wind, price] = [gwh(tomorrow, "wind"), average(tomorrow)];
   const [windOff, priceOff] = [Math.abs(call.wind - wind), Math.abs(call.price - price)];
   const [windPoints, pricePoints] = [points(windOff, LOSE.gwh), points(priceOff, LOSE.pounds)];
-  return { wind, price, forecast: forecastGwh(tomorrow), windOff, priceOff, windPoints, pricePoints, total: windPoints + pricePoints };
+  return {
+    wind,
+    price,
+    forecast: forecastGwh(tomorrow),
+    windOff,
+    priceOff,
+    windPoints,
+    pricePoints,
+    total: windPoints + pricePoints,
+  };
 }
 export type Settled = ReturnType<typeof settle>;
 
 /** Every call so far, settled. `start` is where the week's first day is in the list. */
-export const results = (days: Day[], start: number, calls: Call[]) => calls.map((c, i) => settle(days[start + i + 1], c));
+export const results = (days: Day[], start: number, calls: Call[]) =>
+  calls.map((c, i) => settle(days[start + i + 1], c));
 export const banked = (all: Settled[]) => all.reduce((n, r) => n + r.total, 0);
 
 /** Weeks that can be played: a month before them to go by, and every day after that there. */
 export function weeks(days: Day[]) {
   const starts: number[] = [];
-  for (let i = BEFORE + 1; i + ROUNDS < days.length; i++) if (Date.parse(days[i + ROUNDS].date) - Date.parse(days[i - BEFORE - 1].date) === (ROUNDS + BEFORE + 1) * 86_400_000) starts.push(i);
+  for (let i = BEFORE + 1; i + ROUNDS < days.length; i++)
+    if (
+      Date.parse(days[i + ROUNDS].date) - Date.parse(days[i - BEFORE - 1].date) ===
+      (ROUNDS + BEFORE + 1) * 86_400_000
+    )
+      starts.push(i);
   return starts;
 }
 
@@ -61,15 +76,34 @@ const isNumber = (n: unknown): n is number => typeof n === "number" && Number.is
 /** A saved game, if it's still one that can be played. */
 export function readGame(v: unknown): Game | null {
   const g = v as Game | null;
-  if (!g || typeof g.from !== "string" || !Array.isArray(g.calls) || g.calls.length > ROUNDS) return null;
-  return g.calls.every((c) => c && isNumber(c.wind) && isNumber(c.price)) ? { from: g.from, calls: g.calls.map(({ wind, price }) => ({ wind, price })) } : null;
+  if (!g || typeof g.from !== "string" || !Array.isArray(g.calls) || g.calls.length > ROUNDS)
+    return null;
+  return g.calls.every((c) => c && isNumber(c.wind) && isNumber(c.price))
+    ? { from: g.from, calls: g.calls.map(({ wind, price }) => ({ wind, price })) }
+    : null;
 }
 
 /** How the week's summed up, out of 700. */
 export function ending(total: number) {
-  if (total >= 580) return { title: "Blew it away", says: "The Met Office would like a word. Mostly “how”." };
-  if (total >= 520) return { title: "A good stiff breeze", says: "Isla’s put your name on the good biscuits. That doesn’t happen to everyone." };
-  if (total >= 440) return { title: "Light and variable", says: "Some good calls, and some you’ll not be putting on a mug." };
-  if (total >= 340) return { title: "Wind in your face", says: "Bernie says everyone has weeks like this. Bernie said it very quickly." };
-  return { title: "Umbrella inside out", says: "Ron could’ve done better, and Ron was asleep on the keyboard." };
+  if (total >= 580)
+    return { title: "Blew it away", says: "The Met Office would like a word. Mostly “how”." };
+  if (total >= 520)
+    return {
+      title: "A good stiff breeze",
+      says: "Isla’s put your name on the good biscuits. That doesn’t happen to everyone.",
+    };
+  if (total >= 440)
+    return {
+      title: "Light and variable",
+      says: "Some good calls, and some you’ll not be putting on a mug.",
+    };
+  if (total >= 340)
+    return {
+      title: "Wind in your face",
+      says: "Bernie says everyone has weeks like this. Bernie said it very quickly.",
+    };
+  return {
+    title: "Umbrella inside out",
+    says: "Ron could’ve done better, and Ron was asleep on the keyboard.",
+  };
 }
