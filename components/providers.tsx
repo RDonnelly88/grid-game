@@ -6,7 +6,7 @@ import { useState } from "react";
 
 /**
  * What every page sits inside. The client's made in state, as one made outside would be shared by everybody
- * the server's drawing a page for.
+ * the server's drawing a page for. This file's the same in every one of these apps.
  */
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -14,7 +14,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            // The days only change when the site does, and what's live says how often to ask
+            // What's fetched only changes when the site does. Anything livelier says so itself
             staleTime: Infinity,
             retry: 1,
             refetchOnWindowFocus: false,
