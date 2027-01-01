@@ -402,9 +402,6 @@ function MixKey({ day, at }: { day: Day; at: number | null }) {
   );
 }
 
-/** Where the days are kept: beside the page when it's one file, and in /days on the site. */
-export const DATA = process.env.NEXT_PUBLIC_ONE_FILE === "yes" ? "" : "/days/";
-
 /** The time of day that's being looked at, and running through it. Everything that shows a day shares the one. */
 export type Playing = {
   at: number | null;

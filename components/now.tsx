@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Bubble, WhoTo } from "@/components/bubble";
 import { usePlaying } from "@/components/charts";
-import { StationMap, useStations } from "@/components/map";
+import { StationMap } from "@/components/map";
 import { LiveScene } from "@/components/scene";
 import { Quiet } from "@/components/ui";
 import { blowOf, nowSays, pounds, type Cast, type NowMood } from "@/lib/cast";
 import type { Day } from "@/lib/day";
+import { useLive, useStations } from "@/lib/queries";
 import type { Live, Station, StationKind } from "@/lib/station";
 import { num } from "@/lib/units";
 
-const EVERY = 5 * 60_000;
 const TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
   hour: "numeric",
@@ -20,46 +20,20 @@ const TIME = new Intl.DateTimeFormat("en-GB", {
   hour12: true,
 });
 
-/** Today so far, which keeps itself up to date for as long as it's being looked at. */
+/** Today so far. */
 export function Now({ days }: { days: Day[] }) {
-  const [live, setLive] = useState<Live | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    let gone = false;
-    const ask = () => {
-      if (document.hidden) return;
-      fetch("/now")
-        .then((r) =>
-          r.ok ? (r.json() as Promise<Live>) : Promise.reject(new Error(String(r.status))),
-        )
-        .then(
-          (got) => {
-            if (gone) return;
-            setLive(got);
-            setFailed(false);
-          },
-          () => !gone && setFailed(true),
-        );
-    };
-    ask();
-    const again = setInterval(ask, EVERY);
-    return () => {
-      gone = true;
-      clearInterval(again);
-    };
-  }, [tries]);
-  if (live) return <Today days={days} live={live} stale={failed} />;
+  const { data: live, isError, refetch } = useLive();
+  if (live) return <Today days={days} live={live} stale={isError} />;
   return (
     <div
       role="status"
       className="grid min-h-[60vw] place-items-center gap-3 rounded-xl bg-soft px-4 py-3 text-center sm:min-h-[400px]"
     >
-      {failed ? (
+      {isError ? (
         <div>
           <p className="font-bold">Elexon’s not picking up</p>
           <p>Give it a minute and try again. The days that have been are all still here.</p>
-          <Quiet className="mt-3" onClick={() => (setFailed(false), setTries(tries + 1))}>
+          <Quiet className="mt-3" onClick={() => void refetch()}>
             Try again
           </Quiet>
         </div>
@@ -100,9 +74,9 @@ function Today({ days, live, stale }: { days: Day[]; live: Live; stale: boolean 
   const play = usePlaying(live.price.length, at === "now" ? last : at, (to) =>
     setAt(to === last ? "now" : to),
   );
-  const stations = useStations();
+  const { data: stations } = useStations();
   const [who, setWho] = useState<Cast>("gail");
-  const mood = stations && moodOf(live, stations);
+  const mood = stations && moodOf(live, stations.all);
   return (
     <>
       {mood && (

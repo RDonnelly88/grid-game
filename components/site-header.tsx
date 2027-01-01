@@ -1,9 +1,11 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/cn";
+import { SLIDE } from "@/lib/motion";
 import { NAME } from "@/lib/site";
 
 const PAGES = [
@@ -46,11 +48,20 @@ export function SiteHeader() {
               href={href}
               aria-current={path === href ? "page" : undefined}
               className={cn(
-                "flex min-h-14 items-center border-b-4 px-3 pt-1 font-semibold",
-                path === href ? "border-sun" : "border-transparent hover:border-white/40",
+                "relative flex min-h-14 items-center border-y-4 border-transparent px-3 font-semibold",
+                path !== href && "hover:border-b-white/40",
               )}
             >
               {name}
+              {/* One line for them all, so it slides from page to page */}
+              {path === href && (
+                <motion.span
+                  layoutId="here"
+                  aria-hidden
+                  className="absolute inset-x-0 -bottom-1 h-1 bg-sun"
+                  transition={SLIDE}
+                />
+              )}
             </Link>
           ))}
         </nav>

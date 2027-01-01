@@ -64,6 +64,8 @@ npm run artifact    # the game as one page with its days beside it, in dist/
 | `app/now/`                      | Today so far, asked of Elexon when somebody looks                                        |
 | `lib/day.ts`, `lib/station.ts`  | What a day and a power station are, and the sums on them                                 |
 | `lib/cast.ts`                   | Who's in it, and what they say about a day, worked out from the day                      |
+| `lib/queries.ts`, `lib/api.ts`  | Everything the site asks for, through React Query                                        |
+| `lib/motion.ts`                 | How things move, with Motion                                                             |
 | `lib/elexon.ts`                 | Reading Elexon's feeds                                                                   |
 | `lib/site.ts`                   | The name, the address, and what it says about itself                                     |
 | `scripts/`                      | Fetching days, checking them against the lock, and the one-file build                    |
