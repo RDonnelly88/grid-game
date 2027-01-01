@@ -1,78 +1,28 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-} from "react";
+import { useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
-import { DATA, useWidth, type Playing } from "@/components/charts";
+import { useWidth, type Playing } from "@/components/charts";
 import { Ron } from "@/components/people";
 import { Pick, Quiet } from "@/components/ui";
 import { pounds } from "@/lib/cast";
 import { cn } from "@/lib/cn";
 import { BRITAIN, MAP, NEARBY } from "@/lib/coast";
 import { average, averageOver, clock, dayName, type Day } from "@/lib/day";
+import { useStationDays, useStations } from "@/lib/queries";
 import {
   KIND_NAMES,
   dayTotals,
-  fileOf,
   type Live,
   type Priced,
   type Shift,
   type Station,
   type StationDay,
-  type Stations,
   type StationKind,
   type Totals,
 } from "@/lib/station";
 import { money, num } from "@/lib/units";
-
-/* ---------- Getting hold of it ---------- */
-
-const kept = new Map<string, Promise<unknown>>();
-/** Each file's only fetched the once. One that fails can be asked for again. */
-function get<T>(path: string) {
-  const before = kept.get(path);
-  if (before) return before as Promise<T>;
-  const now = fetch(DATA + path).then((r) =>
-    r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(String(r.status))),
-  );
-  kept.set(path, now);
-  now.catch(() => kept.delete(path));
-  return now;
-}
-
-type Got<T> = { path: string; value: T | null };
-/** Null while it's coming, and "none" if it can't be had. */
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- what each file holds is the caller's to say
-function useFile<T>(path: string | null): T | null | "none" {
-  const [got, setGot] = useState<Got<T> | null>(null);
-  useEffect(() => {
-    if (!path) return;
-    let gone = false;
-    get<T>(path).then(
-      (value) => !gone && setGot({ path, value }),
-      () => !gone && setGot({ path, value: null }),
-    );
-    return () => {
-      gone = true;
-    };
-  }, [path]);
-  if (!path || got?.path !== path) return null;
-  return got.value ?? "none";
-}
-
-/** Every station, once they're here. */
-export function useStations() {
-  const got = useFile<Stations>("stations.json");
-  return got === "none" || !got ? null : got.all;
-}
 
 /* ---------- What's shown ---------- */
 
@@ -840,48 +790,39 @@ export function StationMap({
 }) {
   const slider = useId();
   const find = useId();
-  const stations = useFile<Stations>("stations.json");
-  const week = useFile<StationDay[]>(day && !live ? `map/${fileOf(day.date)}.json` : null);
+  const { data: stations, isError: lost } = useStations();
+  const { data: week, isError: missing } = useStationDays(day && !live ? day.date : null);
   const [show, setShow] = useState<Show>("made");
   const [place, setPlace] = useState<Place>("all");
   const [off, setOff] = useState<Set<Group>>(new Set());
   const [chosen, setChosen] = useState<number | null>(null);
   const at = day ? play.at : null;
-  const found =
-    day && Array.isArray(week) ? (week.find((d) => d.date === day.date) ?? "none") : week;
-  const all = live
-    ? live.all
-    : found && found !== "none" && !Array.isArray(found)
-      ? found.all
-      : found;
-  const planned =
-    live !== undefined || (found !== null && typeof found === "object" && "planned" in found);
+  const found = day && week?.find((d) => d.date === day.date);
+  const all = live ? live.all : found?.all;
+  const planned = live !== undefined || (found ? "planned" in found : false);
   const some = useMemo(
-    () => (stations && stations !== "none" ? days.filter((d) => d.date <= stations.to) : days),
+    () => (stations ? days.filter((d) => d.date <= stations.to) : days),
     [days, stations],
   );
   const avg = useMemo(() => (day ? average(day) : averageOver(some)), [day, some]);
-  const ready = stations && stations !== "none" && (!day || (all !== null && all !== "none"));
   const seen = useMemo(
     () =>
-      stations && stations !== "none" && (!day || (all !== null && all !== "none"))
-        ? look(stations.all, day, day ? (all as StationDay["all"]) : null, at, some.length * 24)
-        : [],
+      stations && (!day || all) ? look(stations.all, day, all ?? null, at, some.length * 24) : [],
     [stations, day, all, at, some.length],
   );
-  if (stations === "none" || all === "none") {
+  if (lost || missing || (day && week && !found)) {
     return (
       <div className="rounded-xl bg-soft px-4 py-3">
         <p className="font-bold">No map for this one</p>
         <p>
-          {stations === "none" || !stations || !day
+          {lost || !day
             ? "It wouldn’t load. Try the page again."
             : "Elexon hasn’t got what each station generated that day. The days either side are fine."}
         </p>
       </div>
     );
   }
-  if (!ready) {
+  if (!stations || (day && !all)) {
     return (
       <p
         role="status"

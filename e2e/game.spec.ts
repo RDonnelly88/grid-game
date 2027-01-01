@@ -51,6 +51,15 @@ test("says so if Elexon can’t be reached", async ({ page }) => {
   await expect(page.getByText("Elexon’s not picking up")).toBeVisible();
 });
 
+test("gets the days on another try", async ({ page }) => {
+  await page.route("**/days.json", (r) => r.abort());
+  await page.reload();
+  await expect(page.getByText("The days wouldn’t load.")).toBeVisible();
+  await page.unroute("**/days.json");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Any old week" })).toBeVisible();
+});
+
 test("has an About page", async ({ page }) => {
   await page.getByRole("link", { name: "About" }).click();
   await expect(page.getByRole("heading", { name: "How fresh it is" })).toBeVisible();

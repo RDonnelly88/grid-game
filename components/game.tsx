@@ -1,10 +1,12 @@
 "use client";
 
 import { ArrowDown, Minus, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { useMemo, useRef, useState } from "react";
 
 import { Bubble, WhoTo } from "@/components/bubble";
-import { DATA, DayCharts, ForecastChart, usePlaying } from "@/components/charts";
+import { DayCharts, ForecastChart, usePlaying } from "@/components/charts";
+import { Counter } from "@/components/counter";
 import { EarnedChart, Year } from "@/components/earned";
 import { Explore } from "@/components/explore";
 import { StationMap } from "@/components/map";
@@ -27,6 +29,8 @@ import {
   type Cast,
 } from "@/lib/cast";
 import { average, dayName, forecastGwh, gwh, weekday, type Day } from "@/lib/day";
+import { POP, SETTLE } from "@/lib/motion";
+import { useDays } from "@/lib/queries";
 import { NAME } from "@/lib/site";
 import type { Store } from "@/lib/store";
 import { num } from "@/lib/units";
@@ -61,9 +65,26 @@ const SAYS: Record<Cast, (d: Day) => string[]> = {
 };
 
 /** How yesterday's call went. */
-function Outcome({ r, call, before, day }: { r: Settled; call: Call; before: Day; day: Day }) {
+function Outcome({
+  r,
+  call,
+  before,
+  day,
+  fresh,
+}: {
+  r: Settled;
+  call: Call;
+  before: Day;
+  day: Day;
+  fresh: boolean;
+}) {
   return (
-    <section aria-label="How your call went">
+    <motion.section
+      aria-label="How your call went"
+      initial={fresh ? { scale: 0.9, opacity: 0 } : false}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={POP}
+    >
       <Verdict
         tone={r.total >= 80 ? "good" : r.total >= 45 ? "fair" : "bad"}
         title={`${r.total} out of ${FULL * 2}`}
@@ -81,7 +102,7 @@ function Outcome({ r, call, before, day }: { r: Settled; call: Call; before: Day
           <li>{why(before, day)}</li>
         </ul>
       </Verdict>
-    </section>
+    </motion.section>
   );
 }
 
@@ -295,7 +316,17 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
   );
 }
 
-function End({ all, week, onAgain }: { all: Settled[]; week: Day[]; onAgain: () => void }) {
+function End({
+  all,
+  week,
+  fresh,
+  onAgain,
+}: {
+  all: Settled[];
+  week: Day[];
+  fresh: boolean;
+  onAgain: () => void;
+}) {
   const total = banked(all);
   const e = ending(total);
   const [wind, price] = [
@@ -310,7 +341,8 @@ function End({ all, week, onAgain }: { all: Settled[]; week: Day[]; onAgain: () 
         <p className="mt-1 text-lg">{e.says}</p>
       </div>
       <p className="display text-5xl tabular-nums">
-        {total} <span className="text-2xl text-muted">out of {ROUNDS * FULL * 2}</span>
+        <Counter value={total} from={fresh ? 0 : total} />{" "}
+        <span className="text-2xl text-muted">out of {ROUNDS * FULL * 2}</span>
       </p>
       <figure>
         <figcaption className="flex flex-wrap gap-x-4 text-[15px]">
@@ -339,10 +371,18 @@ function End({ all, week, onAgain }: { all: Settled[]; week: Day[]; onAgain: () 
             >
               <span>{weekday(week[i].date).slice(0, 3)}</span>
               <span className="flex h-5 gap-0.5 rounded-r-[4px] bg-soft">
-                <span style={{ width: `${r.windPoints}%`, background: "var(--source-wind)" }} />
-                <span
+                <motion.span
+                  initial={fresh ? { width: 0 } : false}
+                  animate={{ width: `${r.windPoints}%` }}
+                  transition={{ ...SETTLE, delay: i * 0.08 }}
+                  style={{ background: "var(--source-wind)" }}
+                />
+                <motion.span
                   className="rounded-r-[4px]"
-                  style={{ width: `${r.pricePoints}%`, background: "var(--source-abroad)" }}
+                  initial={fresh ? { width: 0 } : false}
+                  animate={{ width: `${r.pricePoints}%` }}
+                  transition={{ ...SETTLE, delay: i * 0.08 }}
+                  style={{ background: "var(--source-abroad)" }}
                 />
               </span>
               <span className="text-right font-semibold">{r.total}</span>
@@ -388,6 +428,8 @@ function Week({
 }) {
   const [at, setAt] = useState<number | null>(null);
   const [who, setWho] = useState<Cast>("gail");
+  // Whether the last call was made on this visit. One from before is just there
+  const [fresh, setFresh] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const n = game.calls.length;
   const day = days[start + n];
@@ -398,6 +440,7 @@ function Week({
   const go = (c: Call) => {
     const calls = [...game.calls, c];
     set({ ...game, calls });
+    setFresh(true);
     if (calls.length === ROUNDS) best(banked(results(days, start, calls)));
     setAt(null);
     setWho("gail");
@@ -408,7 +451,10 @@ function Week({
       <div className="sticky top-0 z-20 flex min-h-12 items-center justify-between gap-3 bg-bar px-4 text-white">
         <p className="font-semibold">{over ? "Week done" : `Night ${n + 1} of ${ROUNDS}`}</p>
         <p className="tabular-nums">
-          <strong>{total}</strong> points
+          <strong>
+            <Counter value={total} />
+          </strong>{" "}
+          points
         </p>
         {!over && (
           <button
@@ -426,7 +472,12 @@ function Week({
       </div>
       <div className="relative mx-auto -mt-3 flex max-w-[720px] flex-col gap-7 rounded-t-2xl bg-card px-4 pt-5 pb-10 text-text sm:mb-10 sm:rounded-2xl sm:px-7">
         {over && (
-          <End all={all} week={days.slice(start + 1, start + ROUNDS + 1)} onAgain={onAgain} />
+          <End
+            all={all}
+            week={days.slice(start + 1, start + ROUNDS + 1)}
+            fresh={fresh}
+            onAgain={onAgain}
+          />
         )}
         <header>
           <p className="font-semibold text-muted">{dayName(day.date)}</p>
@@ -438,7 +489,14 @@ function Week({
           <p className="mt-1.5 text-[17px]">{standfirst(day)}</p>
         </header>
         {last && (
-          <Outcome r={last} call={game.calls[n - 1]} before={days[start + n - 1]} day={day} />
+          <Outcome
+            key={n}
+            r={last}
+            call={game.calls[n - 1]}
+            before={days[start + n - 1]}
+            day={day}
+            fresh={fresh}
+          />
         )}
         <Report days={days} on={start + n} at={at} onAt={setAt} who={who} onWho={setWho} />
         {!over && <Guess key={day.date} days={days} at={start + n} onCall={go} />}
@@ -448,23 +506,9 @@ function Week({
 }
 
 export function GridGame() {
-  const [days, setDays] = useState<Day[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data: days, isError, refetch } = useDays();
   const { value: game, set: setGame } = useStored(PLAYING);
   const { value: best, set: setBest } = useStored(BEST);
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    let gone = false;
-    fetch(`${DATA}days.json`)
-      .then((r) =>
-        r.ok ? (r.json() as Promise<Day[]>) : Promise.reject(new Error(String(r.status))),
-      )
-      .then((all) => !gone && setDays(all))
-      .catch(() => !gone && setFailed(true));
-    return () => {
-      gone = true;
-    };
-  }, [tries]);
   const start = useMemo(
     () => (days && game ? days.findIndex((d) => d.date === game.from) : -1),
     [days, game],
@@ -474,16 +518,10 @@ export function GridGame() {
       <div className="mx-auto max-w-[720px] px-4 py-16 text-center">
         <h1 className="display text-5xl">{NAME}</h1>
         <p role="status" className="mt-3">
-          {failed ? "The days wouldn’t load." : "Fetching a year of weather…"}
+          {isError ? "The days wouldn’t load." : "Fetching a year of weather…"}
         </p>
-        {failed && (
-          <Go
-            className="mt-4"
-            onClick={() => {
-              setFailed(false);
-              setTries(tries + 1);
-            }}
-          >
+        {isError && (
+          <Go className="mt-4" onClick={() => void refetch()}>
             Try again
           </Go>
         )}

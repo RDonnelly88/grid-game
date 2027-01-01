@@ -1,6 +1,9 @@
+import { motion } from "motion/react";
+
 import { Rich } from "@/components/rich";
 import { CAST, type Cast } from "@/lib/cast";
 import { cn } from "@/lib/cn";
+import { SETTLE } from "@/lib/motion";
 
 const WHO = Object.keys(CAST) as Cast[];
 const INKS: Record<Cast, string> = {
@@ -34,12 +37,18 @@ export const WhoTo = ({ who, onWho }: { who: Cast; onWho: (w: Cast) => void }) =
 
 /** What one of them says: a line of their own, then the facts. */
 export const Bubble = ({ says: [first, ...rest] }: { says: string[] }) => (
-  <div className="rounded-2xl rounded-tl-sm bg-soft px-4 py-3">
+  <motion.div
+    key={first}
+    initial={{ y: 8, opacity: 0 }}
+    animate={{ y: 0, opacity: 1 }}
+    transition={SETTLE}
+    className="rounded-2xl rounded-tl-sm bg-soft px-4 py-3"
+  >
     <p className="display text-xl">“{first}”</p>
     {rest.map((l) => (
       <p key={l} className="mt-1">
         <Rich>{l}</Rich>
       </p>
     ))}
-  </div>
+  </motion.div>
 );
