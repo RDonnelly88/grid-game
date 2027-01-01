@@ -13,11 +13,10 @@
 <p align="center">
   <a href="https://github.com/RDonnelly88/watts-the-price/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RDonnelly88/watts-the-price/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
   <a href="https://github.com/RDonnelly88/watts-the-price/actions/workflows/daily.yml"><img alt="Daily days" src="https://github.com/RDonnelly88/watts-the-price/actions/workflows/daily.yml/badge.svg?branch=main" /></a>
-  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-0b2f35?logo=nextdotjs&logoColor=white" />
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-0b2f35?logo=react&logoColor=61dafb" />
-  <img alt="TypeScript 7" src="https://img.shields.io/badge/TypeScript-7-0b2f35?logo=typescript&logoColor=3178c6" />
-  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-0b2f35?logo=tailwindcss&logoColor=38bdf8" />
-  <img alt="Node 24" src="https://img.shields.io/badge/Node-24-0b2f35?logo=nodedotjs&logoColor=5fa04e" />
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-0b2f35?logo=nextdotjs&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-0b2f35?logo=react&logoColor=61dafb" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-0b2f35?logo=typescript&logoColor=3178c6" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-0b2f35?logo=tailwindcss&logoColor=38bdf8" />
   <img alt="Tested with Vitest and Playwright" src="https://img.shields.io/badge/tested_with-Vitest_%26_Playwright-ffcb2e?logo=vitest&logoColor=0b2f35" />
   <a href="https://bmrs.elexon.co.uk/"><img alt="Data: Elexon" src="https://img.shields.io/badge/data-Elexon-0c4b53" /></a>
 </p>
@@ -62,6 +61,9 @@ npm run artifact    # the game as one page with its days beside it, in dist/
 |                                 |                                                                                          |
 | ------------------------------- | ---------------------------------------------------------------------------------------- |
 | `app/`, `components/`, `hooks/` | The site. `components/scene.tsx` and `people.tsx` draw the characters, `map.tsx` the map |
+| `lib/week.ts`                   | A week of guesses, and how they're marked                                                |
+| `lib/challenge.ts`              | Beat my score: writing the link and reading it                                           |
+| `lib/store.ts`                  | What the player's done, in their own browser                                             |
 | `app/now/`                      | Today so far, asked of Elexon when somebody looks                                        |
 | `lib/day.ts`, `lib/station.ts`  | What a day and a power station are, and the sums on them                                 |
 | `lib/cast.ts`                   | Who's in it, and what they say about a day, worked out from the day                      |
@@ -100,7 +102,7 @@ answer for four minutes, so it's one set of requests however many people are loo
 
 ## Deploying
 
-Vercel deploys `main`. `sql/` sets the schema up, with a login for each job. Set their passwords in Supabase's SQL editor:
+Vercel deploys `main`, and visits are counted with Web Analytics, which uses no cookies. `sql/` sets the schema up, with a login for each job. Set their passwords in Supabase's SQL editor:
 
 | Secret                | Login                                   | Where it goes                                                     |
 | --------------------- | --------------------------------------- | ----------------------------------------------------------------- |
