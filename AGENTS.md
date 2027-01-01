@@ -16,11 +16,40 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-# Data and movement
+# Watts the Price
 
-Every one of these apps does these the same way.
+The [README](README.md) says what it is, how to run it, and how the days are fetched and locked.
 
-- **Data is React Query's.** The client's made in `components/providers.tsx`. Every query and mutation is a hook in `lib/queries.ts`, and the requests themselves are in `lib/api.ts`. Components never call `fetch`, which the linter checks, and never keep their own loading or failed state for something they asked for.
-- **Movement is Motion's**, from `motion/react`: anything that comes, goes, slides or changes. Use the transitions in `lib/motion.ts` before writing another.
-- **CSS keeps only what never stops**, like something spinning in the background, and small hover and press effects.
+- **Power is generated, not made.** Say so everywhere.
+- **The name's only in `lib/site.ts`.** Nothing in the code, the database or what's saved is named after it, so it can change again.
+- **The days are real and aren't in the repo.** Every build fetches what `data/days.lock` names. Without `DATABASE_URL` it uses the copy in `public/days`, if there is one.
+- **Rows are only ever added** to the `gridgame` schema, or an old lock would stop matching.
+- **What the characters say is worked out from the day**, in `lib/cast.ts`.
+- **Yesterday arrives by itself** each morning (`.github/workflows/daily.yml`). That job merges its own pull request once `ci.yml` passes, so what `ci.yml` checks is all that stands in front of the live site.
+- **The credits stay.** Elexon's licence asks for theirs.
+- **Packages are updated by hand.** Dependabot can't see the database login, so its checks would fail.
+
+# What these apps share
+
+They're all kept alike, so this part's the same in each. Change it in one and change it in the rest.
+
+- **`npm run check` has to pass**: types, lint, formatting, dead code and unit tests. CI runs it, then builds the site and runs the browser tests against the build (`npm run e2e`).
+- **Something that compiles can still be wrong.** Look at any change people can see, on a phone-sized screen and in both light and dark.
+- **Anything fetched is React Query's.** The client's made in `components/providers.tsx`. Components and hooks never call `fetch`, which the linter checks, and never keep their own loading or failed state for something they asked for.
+- **Movement is Motion's**, from `motion/react`: anything that comes, goes, slides or changes. Use the transitions in `lib/motion.ts` before writing another. CSS keeps only what never stops, and small hover and press effects.
 - **Everything respects reduced motion.** `MotionConfig` in `components/providers.tsx` does it for Motion. It drops movement and keeps fades, so anything that should be skipped altogether asks `useReducedMotion()`.
+- **The React Compiler does the memoising.** Don't add `useMemo`, `useCallback` or `memo` to make something faster. It may read what a handler uses while it's drawing, so anything that might not be there has to say so in its type: `list.at(i)`, not `list[i]`.
+- **Links are checked.** `href`s and `router.push` only take pages that exist. Anything built up from parts is typed `Route`, from `next`.
+- **Every page is checked for accessibility**, light and dark, in `e2e/accessibility.spec.ts`. Add new pages to its list, and fix what it finds before thinking of turning a rule off.
+- **Work out totals, don't store them.** If two things can disagree, sooner or later they will.
+- **Nothing secret in the code or in a `NEXT_PUBLIC_` variable.**
+- **Security headers are in `next.config.mjs`**, and are the same everywhere.
+- **Comments say why**, and describe the code as it stands: no "previously", "was" or "this replaces", and no `NewThing` or `ThingV2`. Put one at the line it's about, not in a doc.
+- **Docs don't repeat what the code knows**, like how many tests there are or which version something is. Those are wrong the moment somebody changes them.
+- **Say what a thing is, and move on.** Whoever reads the site, a comment or a doc hasn't heard the objection it's answering, so don't answer it there.
+- **British English, in plain words.**
+- **A bug gets a test that would have caught it**, and tests check what something does, not how. A test that fails gets fixed, not skipped.
+- **No leftovers**: commented-out code, `console.log`, or a `TODO` that doesn't say why.
+- **Do what was asked.** If something else needs fixing, say so and leave it. If you're not sure, say that too.
+- **Nothing in the code, commits or pull requests mentions AI tools.**
+- **Committing, pushing or opening a pull request** follows `.claude/skills/pr/SKILL.md`.

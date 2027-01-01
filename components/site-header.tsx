@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { SLIDE } from "@/lib/motion";
 import { NAME } from "@/lib/site";
 
-const PAGES = [
+const PAGES: { href: Route; name: string }[] = [
   { href: "/", name: "Play" },
   { href: "/about", name: "About" },
 ];
