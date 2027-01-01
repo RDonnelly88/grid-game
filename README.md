@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/icon.svg" width="112" alt="Watts the Price's icon: a dark wind turbine with a red hub, on sunny yellow" />
+  <img src="app/icon.svg" width="112" alt="Watts the Price's icon: a yellow price tag with a lightning bolt on it, on teal" />
 </p>
 
 <h1 align="center">Watts the Price</h1>
