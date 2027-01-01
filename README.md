@@ -88,7 +88,8 @@ npm run days -- --refresh  # lock to the days as they are now
 ```
 
 Every morning `.github/workflows/daily.yml` fetches what's missing, moves the lock, checks the game against it and
-commits the lock, which deploys it. A run that fails changes nothing on the site.
+merges the lock through a pull request, which deploys it. A run that fails changes nothing on the site. It needs "Allow
+GitHub Actions to create and approve pull requests" ticked in the repository's Actions settings.
 
 What each station generated goes in up to three times, and the newest counts. The next morning it's what the station
 planned plus what it was told to change, which is close. About a week later it's the meter readings, and after a month
