@@ -1,0 +1,59 @@
+name: Daily days
+
+# Takes in yesterday: fetches the days the gridgame schema hasn't got from Elexon, and the meter readings that
+# have come in for older ones, adds them to it, locks to the result, checks the game against it, and commits the
+# new lock. The push to main deploys it. No data's ever committed: the lock is a time and a hash, and every build
+# fetches what it names. It can be run by hand from the Actions tab too.
+#
+# Every step can be run again after a failure: builds take the days the lock names, so days added
+# with no commit after them change nothing on the site.
+
+on:
+  schedule:
+    - cron: "43 8 * * *" # Morning in the UK, once yesterday's figures are in
+  workflow_dispatch:
+
+concurrency:
+  group: daily-days
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Fetch the days that are missing into the schema
+        run: npm run days:fetch
+        env:
+          LOADER_DATABASE_URL: ${{ secrets.LOADER_DATABASE_URL }}
+
+      - name: Lock to the days as they are now
+        run: npm run days -- --refresh
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Check the game against them
+        run: npm run check
+
+      - name: Commit the new lock
+        run: |
+          git config user.name RDonnelly88
+          git config user.email 22080740+RDonnelly88@users.noreply.github.com
+          if git diff --quiet data/days.lock; then
+            echo "Nothing new from Elexon."
+          else
+            git add data/days.lock
+            git commit -m "Take the days as of $(date -u +%F)"
+            git push
+          fi
