@@ -4,7 +4,7 @@ import { bernieSays, blowOf, celiaSays, gailSays, gridSays, headline, islaSays, 
 import { MADE, average, averageOver, batteryDay, earned, earnedOver, forecastGwh, gwh, weekday, type Day, type Made } from "@/lib/day";
 import { KINDS, ROUNDS, banked, pickWeek, readGame, results, settle, weeks, type Call, type Kind } from "@/lib/week";
 import { BRITAIN, MAP } from "@/lib/coast";
-import { fetchUnits, inStations } from "@/lib/elexon";
+import { fetchUnits, inStations, toldIn } from "@/lib/elexon";
 import { KIND_NAMES, dayTotals, fileOf, type StationDay, type Stations } from "@/lib/station";
 import { normal, random } from "@/lib/random";
 
@@ -219,5 +219,20 @@ describe("what a station generated", () => {
   it("adds a station’s units together, and doesn’t count what it uses itself", () => {
     const all = inStations({ "T_A-1": { mw: [100, -5], down: [-10, 0], downPaid: [500, 0] }, "T_A-2": { mw: [50, -5], about: true } }, [{ id: 7, units: ["T_A-1", "T_A-2"] }, { id: 8, units: ["T_B-1"] }], 2);
     expect(all).toEqual({ 7: { mw: [150, 0], down: [10, 0], paid: [500, 0], about: true } });
+  });
+});
+
+describe("a half hour that Elexon hasn't added up yet", () => {
+  const start = Date.parse("2026-12-31T10:00Z");
+  const row = (bmUnit: string, from: number, to: number, levelFrom: number, levelTo: number, acceptanceNumber?: number) => ({ bmUnit, timeFrom: new Date(start + from * 60_000).toISOString(), timeTo: new Date(start + to * 60_000).toISOString(), levelFrom, levelTo, acceptanceNumber });
+
+  it("goes by the orders, and the newest one where there are two", () => {
+    const plans = [row("WIND", 0, 30, 100, 100), row("GAS", 0, 30, 0, 0), row("LEFT", 0, 30, 50, 50)];
+    const orders = [row("WIND", 0, 30, 0, 0, 2), row("WIND", 0, 30, 80, 80, 1), row("GAS", 15, 45, 200, 200, 1)];
+    const told = toldIn(start, plans, orders);
+    expect(told.get("WIND")!.down).toBeCloseTo(-50);
+    expect(told.get("WIND")!.up).toBe(0);
+    expect(told.get("GAS")!.up).toBeCloseTo(50);
+    expect(told.has("LEFT")).toBe(false);
   });
 });

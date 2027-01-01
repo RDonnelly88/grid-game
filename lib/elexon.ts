@@ -231,6 +231,47 @@ export function inStations(units: Record<string, Unit>, stations: readonly { id:
   return out;
 }
 
+/** What each unit planned to run at in one moment, and what it was to run at once it had been told to change. MW */
+function levelsAt(time: number, plans: Row[], orders: Row[]) {
+  const level = (r: Row) => {
+    const [from, to] = [Date.parse(String(r.timeFrom)), Date.parse(String(r.timeTo))];
+    if (from > time || to <= time) return null;
+    return Number(r.levelFrom) + ((Number(r.levelTo) - Number(r.levelFrom)) * (time - from)) / (to - from);
+  };
+  const out = new Map<string, { plan: number; mw: number }>();
+  for (const r of plans) {
+    const mw = level(r);
+    if (mw !== null) out.set(String(r.bmUnit), { plan: mw, mw });
+  }
+  // The newest order is the one that stands
+  const newest = new Map<string, number>();
+  for (const r of orders) {
+    const mw = level(r);
+    const unit = String(r.bmUnit);
+    const order = Number(r.acceptanceNumber);
+    if (mw === null || order <= (newest.get(unit) ?? -1)) continue;
+    newest.set(unit, order);
+    out.set(unit, { plan: out.get(unit)?.plan ?? 0, mw });
+  }
+  return out;
+}
+
+/** MWh each unit was told to change by in a half hour, from the orders, a minute at a time. Down is below nothing. */
+export function toldIn(start: number, plans: Row[], orders: Row[]) {
+  const out = new Map<string, { down: number; up: number }>();
+  for (let m = 0; m < 30; m++)
+    for (const [unit, { plan, mw }] of levelsAt(start + (m + 0.5) * 60_000, plans, orders)) {
+      if (mw === plan) continue;
+      const u = out.get(unit) ?? { down: 0, up: 0 };
+      u[mw < plan ? "down" : "up"] += (mw - plan) / 60;
+      out.set(unit, u);
+    }
+  return out;
+}
+
+/** Elexon adds up what everyone was told about 20 minutes after each half hour, so the last one or two can still be to come. */
+const LATE = 2;
+
 /** Today up to this minute. The half hour we're in goes by what each station should be doing now, as it's not been added up yet. */
 export async function fetchLive(stations: readonly { id: number; units: string[] }[], now = new Date()): Promise<Live> {
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", dateStyle: "short" }).format(now);
@@ -246,30 +287,24 @@ export async function fetchLive(stations: readonly { id: number; units: string[]
     rows(`datasets/FUELINST?publishDateTimeFrom=${iso(now.getTime() - 1_800_000)}&publishDateTimeTo=${iso(now.getTime())}`),
     // Orders given in the last few hours can still be standing
     rows(`datasets/BOALF/stream?from=${iso(now.getTime() - 4 * 3_600_000)}&to=${iso(now.getTime() + 1_800_000)}`),
-    rows(`balancing/physical/all?dataset=PN&settlementDate=${date}&settlementPeriod=${at + 1}`),
+    Promise.all(Array.from({ length: Math.min(LATE, at) + 1 }, (_, i) => rows(`balancing/physical/all?dataset=PN&settlementDate=${date}&settlementPeriod=${at + 1 - i}`))).then((all) => all.flat()),
   ]);
 
-  /** MW at this minute, if this covers it */
-  const level = (r: Row) => {
-    const [from, to] = [Date.parse(String(r.timeFrom)), Date.parse(String(r.timeTo))];
-    if (from > now.getTime() || to <= now.getTime()) return null;
-    return Number(r.levelFrom) + ((Number(r.levelTo) - Number(r.levelFrom)) * (now.getTime() - from)) / (to - from);
-  };
-  const planned = new Map<string, number>();
-  for (const r of plans) {
-    const mw = level(r);
-    if (mw !== null) planned.set(String(r.bmUnit), mw);
+  for (let i = Math.max(0, at - LATE); i < at; i++) {
+    if (Object.values(units).some((u) => u.down?.[i] || u.up?.[i])) continue;
+    for (const [u, { down, up }] of toldIn(midnight + i * 1_800_000, plans, orders)) {
+      if (!all.includes(u)) continue;
+      const unit = (units[u] ??= {});
+      const put = (list: number[] | undefined, n: number) => Array.from({ length: half }, (_, k) => (k === i ? n : (list?.[k] ?? 0)));
+      unit.mw = put(unit.mw, Math.round((unit.mw?.[i] ?? 0) + (down + up) * 2));
+      unit.down = put(unit.down, round(down, 1));
+      unit.up = put(unit.up, round(up, 1));
+    }
   }
-  // The newest order is the one that stands
-  const told = new Map<string, { order: number; mw: number }>();
-  for (const r of orders) {
-    const mw = level(r);
-    const order = Number(r.acceptanceNumber);
-    if (mw !== null && order > (told.get(String(r.bmUnit))?.order ?? -1)) told.set(String(r.bmUnit), { order, mw });
-  }
+
+  const levels = levelsAt(now.getTime(), plans, orders);
   for (const u of all) {
-    const plan = planned.get(u) ?? 0;
-    const mw = told.get(u)?.mw ?? plan;
+    const { plan, mw } = levels.get(u) ?? { plan: 0, mw: 0 };
     const unit = units[u] ?? (plan || mw ? (units[u] = {}) : null);
     if (!unit) continue;
     // The plans run on past now, and those haven't happened
