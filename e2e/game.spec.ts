@@ -5,11 +5,11 @@ import { NAME } from "../lib/site";
 const LIVE = {
   at: "2026-12-31T12:10:00.000Z",
   date: "2026-12-31",
-  price: Array(25).fill(90),
+  price: new Array(25).fill(90),
   wind: 9.1,
   gas: 6.2,
   total: 30,
-  all: { 1: { mw: Array(25).fill(120), about: true } },
+  all: { 1: { mw: new Array(25).fill(120), about: true } },
 };
 
 test.beforeEach(async ({ page }) => {

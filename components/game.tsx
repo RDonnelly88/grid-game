@@ -413,7 +413,7 @@ function Week({
         {!over && (
           <button
             type="button"
-            onClick={() => document.getElementById("call")?.scrollIntoView()}
+            onClick={() => document.querySelector("#call")?.scrollIntoView()}
             className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3"
           >
             Your call
@@ -469,7 +469,7 @@ export function GridGame() {
     () => (days && game ? days.findIndex((d) => d.date === game.from) : -1),
     [days, game],
   );
-  if (!days)
+  if (!days) {
     return (
       <div className="mx-auto max-w-[720px] px-4 py-16 text-center">
         <h1 className="display text-5xl">{NAME}</h1>
@@ -489,7 +489,8 @@ export function GridGame() {
         )}
       </div>
     );
-  if (game && start >= 0)
+  }
+  if (game && start >= 0) {
     return (
       <Week
         key={game.from}
@@ -501,6 +502,7 @@ export function GridGame() {
         best={(n) => setBest(best === null ? n : Math.max(best, n))}
       />
     );
+  }
   const windy = days.reduce((a, b) => (gwh(a, "wind") > gwh(b, "wind") ? a : b));
   return (
     <div>

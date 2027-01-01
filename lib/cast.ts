@@ -164,15 +164,16 @@ export function gridSays(d: Day) {
   const lines = [
     `The National Energy System Operator, which keeps the lights steady, ${total >= 0 ? `paid out about **${money(total * 1e6)}** to get people to do something different` : `came out **${money(-total * 1e6)}** ahead for once, as more people paid it to do less than it paid to do more`}.`,
   ];
-  if (windOff >= 10)
+  if (windOff >= 10) {
     lines.push(
       `Wind farms were asked to generate **${num(windOff)} GWh** less, ${windPaid >= 0 ? `for about **${money(windPaid * 1e6)}**` : `and paid about **${money(-windPaid * 1e6)}** to do it. They’d already sold that power and kept the money, so that’s some of it going back`}. That’s usually because the wires to where it’s wanted are full. It’s more wires we’re short of, not less wind.`,
     );
-  else lines.push("Hardly any wind had to be switched off, so the wires were coping.");
-  if (gasOn >= 5)
+  } else lines.push("Hardly any wind had to be switched off, so the wires were coping.");
+  if (gasOn >= 5) {
     lines.push(
       `Gas plants were asked for **${num(gasOn)} GWh** more, ${gasPaid >= 0 ? `for about **${money(gasPaid * 1e6)}**` : "and it cost nothing extra"}.`,
     );
+  }
   return lines;
 }
 
@@ -217,15 +218,15 @@ export function why(before: Day, day: Day) {
   const wind = gwh(day, "wind");
   const [gap, off] = [forecastGwh(day) - wind, day.grid.windOff];
   const lines: string[] = [];
-  if (gap > 20 && off > gap * 0.4)
+  if (gap > 20 && off > gap * 0.4) {
     lines.push(
       `The forecast was ${num(gap)} GWh too high, and ${num(off)} GWh of wind had been told to stop. That’s most of the story.`,
     );
-  else if (gap > 20)
+  } else if (gap > 20) {
     lines.push(`The forecast was ${num(gap)} GWh too high. The wind just didn’t show up.`);
-  else if (gap < -20)
+  } else if (gap < -20) {
     lines.push(`It blew ${num(-gap)} GWh harder than forecast. Gail’s insufferable.`);
-  else lines.push("The wind did about what the forecast said it would.");
+  } else lines.push("The wind did about what the forecast said it would.");
   const [up, more, name] = [
     average(day) - average(before),
     wind - gwh(before, "wind"),
@@ -233,7 +234,7 @@ export function why(before: Day, day: Day) {
   ];
   const by = pounds(Math.abs(up));
   if (Math.abs(up) < 6) lines.push("The price hardly moved from the day before.");
-  else if (up > 0)
+  else if (up > 0) {
     lines.push(
       more < -25
         ? `There was less wind than the day before, so gas filled in, and power went up ${by}.`
@@ -241,7 +242,7 @@ export function why(before: Day, day: Day) {
           ? `Power went up ${by}, as it often does when everyone’s back at work on a Monday.`
           : `Power went up ${by}, and it wasn’t for want of wind. Some days are just dearer.`,
     );
-  else
+  } else {
     lines.push(
       more > 25
         ? `There was more wind than the day before, and power came down ${by}.`
@@ -249,6 +250,7 @@ export function why(before: Day, day: Day) {
           ? `Power came down ${by}. It was a ${name}, and nobody needed as much.`
           : `Power came down ${by} without any more wind to thank. Some days are just cheaper.`,
     );
+  }
   return lines.join(" ");
 }
 
@@ -260,20 +262,23 @@ export function islaSays(lately: Day[], tomorrow: Day) {
   const lines = [
     `The forecast says **${num(forecastGwh(tomorrow))} GWh** of wind tomorrow. ${Math.abs(more) < 25 ? "That’s much the same as today." : `Today we got ${num(gwh(today, "wind"))}, so that’s ${more > 0 ? (more > 90 ? "a lot more" : "a bit more") : more < -90 ? "a lot less" : "a bit less"}.`}`,
   ];
-  if (over >= lately.length / 2)
+  if (over >= lately.length / 2) {
     lines.push(
       `Mind you, it’s come out too high on **${over} of the last ${lately.length} days**. It doesn’t know about the turbines that get told to stop.`,
     );
+  }
   lines.push(
     `Today’s power averaged **${pounds(average(today))}**. As a rule of thumb, every 10 GWh more wind takes about 1% off that, and every 10 GWh less puts it back on.`,
   );
   const day = weekday(tomorrow.date);
-  if (day === "Saturday" || day === "Sunday")
+  if (day === "Saturday" || day === "Sunday") {
     lines.push(`It’s ${day} tomorrow. Offices are shut, so folk use less, and it’s often cheaper.`);
-  if (day === "Monday")
+  }
+  if (day === "Monday") {
     lines.push(
       "It’s Monday tomorrow, and everyone puts everything back on at once. It’s often dearer.",
     );
+  }
   return lines;
 }
 
@@ -322,7 +327,7 @@ export function nowSays(who: Cast, m: NowMood): string[] {
     ];
   }
   if (who === "ray") {
-    if (m.sun <= 0.005)
+    if (m.sun <= 0.005) {
       return [
         one([
           "Do you know what time it is?",
@@ -331,6 +336,7 @@ export function nowSays(who: Cast, m: NowMood): string[] {
         ]),
         "It’s dark, so I’m off. I don’t do nights.",
       ];
+    }
     return [
       one(
         m.sun > 0.45
@@ -341,7 +347,7 @@ export function nowSays(who: Cast, m: NowMood): string[] {
     ];
   }
   if (who === "celia") {
-    if (m.battery > BUSY)
+    if (m.battery > BUSY) {
       return [
         one([
           "Now’s the time. Everybody wants me.",
@@ -350,6 +356,7 @@ export function nowSays(who: Cast, m: NowMood): string[] {
         ]),
         `The big batteries are putting out about **${num(m.battery)} MW** between them.`,
       ];
+    }
     return [
       one([
         "Not yet. Wait for it.",

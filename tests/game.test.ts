@@ -30,7 +30,6 @@ import {
   type Made,
 } from "@/lib/day";
 import { fetchUnits, inStations, toldIn } from "@/lib/elexon";
-import { normal, random } from "@/lib/random";
 import { KIND_NAMES, dayTotals, fileOf, type StationDay, type Stations } from "@/lib/station";
 import {
   KINDS,
@@ -44,6 +43,8 @@ import {
   type Call,
   type Kind,
 } from "@/lib/week";
+
+import { normal, random } from "./random";
 
 const days = JSON.parse(readFileSync("public/days/days.json", "utf8")) as Day[];
 const starts = weeks(days);
@@ -62,7 +63,7 @@ const play = (guess: (today: Day, tomorrow: Day, lately: Day[]) => Call) =>
         ),
       ),
     )
-    .sort((a, b) => a - b);
+    .toSorted((a, b) => a - b);
 const middle = (all: number[]) => all[Math.floor(all.length / 2)];
 
 describe("the days", () => {
@@ -81,8 +82,9 @@ describe("the days", () => {
         ...d.system,
         ...d.forecast,
         ...Object.values(d.grid),
-      ])
+      ]) {
         expect(Number.isFinite(n), d.date).toBe(true);
+      }
       expect(Math.min(...d.made.wind, ...d.made.nuclear), d.date).toBeGreaterThan(0);
     }
   });
@@ -140,8 +142,9 @@ describe("a call", () => {
 
 describe("a week", () => {
   it("can be found of every kind, however the luck falls", () => {
-    for (const kind of Object.keys(KINDS) as Kind[])
+    for (const kind of Object.keys(KINDS) as Kind[]) {
       for (const luck of [0, 0.5, 0.999]) expect(starts).toContain(pickWeek(days, kind, luck));
+    }
   });
 
   it("goes better for knowing the tricks than for copying what's there", () => {
@@ -175,8 +178,9 @@ describe("a week", () => {
       { from: 3, calls: [] },
       { from: "x", calls: [{ wind: "lots", price: 1 }] },
       { from: "x", calls: [{ wind: 1 }] },
-    ])
+    ]) {
       expect(readGame(bad)).toBeNull();
+    }
   });
 });
 
@@ -232,7 +236,7 @@ describe("the map", () => {
 
   it("adds up to what the year says", () => {
     const sums = new Map(stations.map((s) => [s.id, { mwh: 0, earned: 0, down: 0, paid: 0 }]));
-    for (const d of seen)
+    for (const d of seen) {
       for (const s of stations) {
         const shift = on(d.date)?.all[s.id];
         const t = dayTotals(shift, d);
@@ -241,9 +245,11 @@ describe("the map", () => {
         sum.earned += t.gwh * 1000 * (t.gwa ?? 0);
         sum.down += t.down * 1000;
         sum.paid += t.downPaid;
-        for (const list of [shift?.mw, shift?.down, shift?.up])
+        for (const list of [shift?.mw, shift?.down, shift?.up]) {
           if (list) expect(list.length, `${s.name} on ${d.date}`).toBe(d.price.length);
+        }
       }
+    }
     for (const s of stations) {
       const sum = sums.get(s.id)!;
       expect(Math.abs(sum.mwh / 1000 - s.gwh), s.name).toBeLessThan(0.1);
@@ -268,11 +274,11 @@ describe("the map", () => {
 
 describe("right now", () => {
   it("gives everyone something to say, whatever it’s doing", () => {
-    for (const wind of [0.3, 7, 12, 20])
-      for (const part of [0, 0.2, 0.6])
-        for (const sun of [0, 0.2, 0.9])
-          for (const battery of [0, 900])
-            for (const who of ["gail", "ray", "celia", "bernie"] as const)
+    for (const wind of [0.3, 7, 12, 20]) {
+      for (const part of [0, 0.2, 0.6]) {
+        for (const sun of [0, 0.2, 0.9]) {
+          for (const battery of [0, 900]) {
+            for (const who of ["gail", "ray", "celia", "bernie"] as const) {
               for (const s of nowSays(who, {
                 at: `2027-01-01T0${Math.round(part * 9)}:00Z`,
                 wind,
@@ -281,8 +287,14 @@ describe("right now", () => {
                 sun,
                 gasPart: part,
                 battery,
-              }))
+              })) {
                 expect(s).not.toMatch(/NaN|undefined|['"—]/);
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });
 
@@ -292,7 +304,7 @@ describe("what a station generated", () => {
   const at = (i: number) => new Date(Date.parse(`${date}T00:00Z`) + i * 1_800_000).toISOString();
   /** Everyone plans 400 MW all day, and the grid takes 100 MW off the first one in the first half hour */
   const elexon = (meters: Record<string, (i: number) => number>, run = "II") =>
-    vi.stubGlobal("fetch", async (url: string) => {
+    vi.stubGlobal("fetch", (url: string) => {
       const units = [...url.matchAll(/bmUnit=([^&]+)/g)].map((m) => m[1]);
       const each = (row: (unit: string, i: number) => object) =>
         units.flatMap((bmUnit) =>
@@ -303,22 +315,25 @@ describe("what a station generated", () => {
             ...row(bmUnit, i),
           })),
         );
-      if (url.includes("/PN/"))
+      if (url.includes("/PN/")) {
         return Response.json(
           each((_, i) => ({ timeFrom: at(i), timeTo: at(i + 1), levelFrom: 400, levelTo: 400 })),
         );
-      if (url.includes("/B1610/"))
+      }
+      if (url.includes("/B1610/")) {
         return Response.json(
           Object.keys(meters).length
             ? each((unit, i) => ({ quantity: meters[unit](i) / 2, settlementRunType: run }))
             : [],
         );
-      if (url.includes("volumes/all/bid"))
+      }
+      if (url.includes("volumes/all/bid")) {
         return Response.json({
           data: [
             { dataType: "Tagged", bmUnit: "T_A-1", settlementPeriod: 1, totalVolumeAccepted: -50 },
           ],
         });
+      }
       return Response.json({ data: [] });
     });
   const total = (all: number[] = []) => all.reduce((a, b) => a + b, 0) / 2;

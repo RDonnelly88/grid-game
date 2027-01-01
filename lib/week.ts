@@ -42,12 +42,14 @@ export const banked = (all: Settled[]) => all.reduce((n, r) => n + r.total, 0);
 /** Weeks that can be played: a month before them to go by, and every day after that there. */
 export function weeks(days: Day[]) {
   const starts: number[] = [];
-  for (let i = BEFORE + 1; i + ROUNDS < days.length; i++)
+  for (let i = BEFORE + 1; i + ROUNDS < days.length; i++) {
     if (
       Date.parse(days[i + ROUNDS].date) - Date.parse(days[i - BEFORE - 1].date) ===
       (ROUNDS + BEFORE + 1) * 86_400_000
-    )
+    ) {
       starts.push(i);
+    }
+  }
   return starts;
 }
 
@@ -68,7 +70,7 @@ export function pickWeek(days: Day[], kind: Kind, luck: number) {
     if (kind === "still") return -mean(week.map((d) => gwh(d, "wind")));
     return mean(week.map((d, i) => Math.abs(average(d) - average(days[start + i]))));
   };
-  const from = kind === "any" ? all : [...all].sort((a, b) => score(b) - score(a)).slice(0, 10);
+  const from = kind === "any" ? all : [...all].toSorted((a, b) => score(b) - score(a)).slice(0, 10);
   return from[Math.floor(luck * from.length)];
 }
 
@@ -76,8 +78,9 @@ const isNumber = (n: unknown): n is number => typeof n === "number" && Number.is
 /** A saved game, if it's still one that can be played. */
 export function readGame(v: unknown): Game | null {
   const g = v as Game | null;
-  if (!g || typeof g.from !== "string" || !Array.isArray(g.calls) || g.calls.length > ROUNDS)
+  if (!g || typeof g.from !== "string" || !Array.isArray(g.calls) || g.calls.length > ROUNDS) {
     return null;
+  }
   return g.calls.every((c) => c && isNumber(c.wind) && isNumber(c.price))
     ? { from: g.from, calls: g.calls.map(({ wind, price }) => ({ wind, price })) }
     : null;
@@ -85,23 +88,27 @@ export function readGame(v: unknown): Game | null {
 
 /** How the week's summed up, out of 700. */
 export function ending(total: number) {
-  if (total >= 580)
+  if (total >= 580) {
     return { title: "Blew it away", says: "The Met Office would like a word. Mostly “how”." };
-  if (total >= 520)
+  }
+  if (total >= 520) {
     return {
       title: "A good stiff breeze",
       says: "Isla’s put your name on the good biscuits. That doesn’t happen to everyone.",
     };
-  if (total >= 440)
+  }
+  if (total >= 440) {
     return {
       title: "Light and variable",
       says: "Some good calls, and some you’ll not be putting on a mug.",
     };
-  if (total >= 340)
+  }
+  if (total >= 340) {
     return {
       title: "Wind in your face",
       says: "Bernie says everyone has weeks like this. Bernie said it very quickly.",
     };
+  }
   return {
     title: "Umbrella inside out",
     says: "Ron could’ve done better, and Ron was asleep on the keyboard.",

@@ -80,8 +80,8 @@ function totalled(listed: Listed[], rows: Row[]): Station[] {
     ];
   });
   stations.sort((a, b) => b.most - a.most || a.id - b.id);
-  for (let go = 0; go < 60; go++)
-    for (const [i, a] of stations.entries())
+  for (let go = 0; go < 60; go++) {
+    for (const [i, a] of stations.entries()) {
       for (const b of stations.slice(i + 1)) {
         const [dx, dy] = [b.x - a.x || 0.01 * (b.id - a.id), b.y - a.y || 0.01];
         const far = Math.hypot(dx, dy);
@@ -93,6 +93,8 @@ function totalled(listed: Listed[], rows: Row[]): Station[] {
           b.y += dy * by * 1.5;
         }
       }
+    }
+  }
   for (const s of stations) [s.x, s.y] = [tenth(s.x), tenth(s.y)];
   return stations;
 }
@@ -143,8 +145,9 @@ async function read(databaseUrl: string, by?: string): Promise<{ at: string; fil
         all: Object.fromEntries(all.map((r) => [r.station, shift(r)])),
       };
     });
-    for (const [week, all] of Map.groupBy(byDate, (d) => fileOf(d.date)))
+    for (const [week, all] of Map.groupBy(byDate, (d) => fileOf(d.date))) {
       files.set(`map/${week}.json`, lines(all));
+    }
     return { at, files };
   } finally {
     await sql.end();
@@ -153,8 +156,9 @@ async function read(databaseUrl: string, by?: string): Promise<{ at: string; fil
 
 function hash(files: Files) {
   const all = createHash("sha256");
-  for (const [name, text] of [...files].sort(([a], [b]) => (a < b ? -1 : 1)))
+  for (const [name, text] of [...files].toSorted(([a], [b]) => (a < b ? -1 : 1))) {
     all.update(`${name}\n${text}\n`);
+  }
   return all.digest("hex");
 }
 
@@ -176,8 +180,9 @@ const url = process.env.DATABASE_URL;
 const reason = (e: Error) => fail(`Couldn't fetch the days: ${e.message}`);
 
 if (refresh) {
-  if (!url)
+  if (!url) {
     fail("A refresh reads the database, so it needs DATABASE_URL, the site's read-only login.");
+  }
   const { at, files } = await read(url).catch(reason);
   const now = hash(files);
   save(files);
@@ -191,18 +196,19 @@ if (refresh) {
   fail("There's no data/days.lock. Run npm run days -- --refresh to make one.");
 } else if (url) {
   const { files } = await read(url, lockedAt).catch(reason);
-  if (hash(files) !== lockedHash)
+  if (hash(files) !== lockedHash) {
     fail(
       "The database doesn't give the data the lock names. If a station's been added or moved, run npm run days -- --refresh.",
     );
+  }
   save(files);
   console.log("Days fetched, as the lock names them.");
 } else if (!existsSync(new URL("days.json", folder))) {
   fail("The days aren't here. Set DATABASE_URL, the site's read-only login, and run npm run days.");
-} else if (hash(here()) !== lockedHash) {
+} else if (hash(here()) === lockedHash) {
+  console.log("The days match the lock.");
+} else {
   fail(
     "The files in public/days aren't the data the lock names. Set DATABASE_URL and run npm run days to fetch it.",
   );
-} else {
-  console.log("The days match the lock.");
 }

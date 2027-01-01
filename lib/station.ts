@@ -22,7 +22,7 @@ export type Totals = {
   up: number;
   upPaid: number;
 };
-export interface Station extends Totals {
+export type Station = {
   id: number;
   name: string;
   kind: StationKind;
@@ -35,7 +35,7 @@ export interface Station extends Totals {
   /** Where it is on the map, nudged apart from anything it'd be on top of */
   x: number;
   y: number;
-}
+} & Totals;
 
 /** Every station, and the last day there's anything from them for */
 export type Stations = { to: string; all: Station[] };

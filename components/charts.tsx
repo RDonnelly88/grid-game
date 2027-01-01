@@ -71,14 +71,14 @@ function MixChart({ day, at, onAt }: { day: Day } & Time) {
   const low = Math.min(0, ...down) * 1.05;
   const x = (i: number) => LEFT + (i / halves) * (width - LEFT - RIGHT);
   const y = (gw: number) => 8 + ((top - gw) / (top - low)) * (H - 32);
-  const floor = Array<number>(halves).fill(0);
+  const floor = new Array<number>(halves).fill(0);
   const band = (from: number[], to: number[]) => {
     const edge = (v: number[]) =>
       v.flatMap((n, i) => [
         `${x(i).toFixed(1)},${y(n).toFixed(1)}`,
         `${x(i + 1).toFixed(1)},${y(n).toFixed(1)}`,
       ]);
-    return [...edge(to), ...edge(from).reverse()].join(" ");
+    return [...edge(to), ...edge(from).toReversed()].join(" ");
   };
   const bands = MADE.map((m) => {
     const from = [...floor];
