@@ -430,7 +430,7 @@ function Week({
   const [who, setWho] = useState<Cast>("gail");
   // Whether the last call was made on this visit. One from before is just there
   const [fresh, setFresh] = useState(false);
-  const top = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLElement>(null);
   const n = game.calls.length;
   const day = days[start + n];
   const all = results(days, start, game.calls);
@@ -447,7 +447,7 @@ function Week({
     top.current?.scrollIntoView();
   };
   return (
-    <div ref={top}>
+    <main ref={top}>
       <div className="sticky top-0 z-20 flex min-h-12 items-center justify-between gap-3 bg-bar px-4 text-white">
         <p className="font-semibold">{over ? "Week done" : `Night ${n + 1} of ${ROUNDS}`}</p>
         <p className="tabular-nums">
@@ -501,7 +501,7 @@ function Week({
         <Report days={days} on={start + n} at={at} onAt={setAt} who={who} onWho={setWho} />
         {!over && <Guess key={day.date} days={days} at={start + n} onCall={go} />}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -515,7 +515,7 @@ export function GridGame() {
   );
   if (!days) {
     return (
-      <div className="mx-auto max-w-[720px] px-4 py-16 text-center">
+      <main className="mx-auto max-w-[720px] px-4 py-16 text-center">
         <h1 className="display text-5xl">{NAME}</h1>
         <p role="status" className="mt-3">
           {isError ? "The days wouldn’t load." : "Fetching a year of weather…"}
@@ -525,7 +525,7 @@ export function GridGame() {
             Try again
           </Go>
         )}
-      </div>
+      </main>
     );
   }
   if (game && start >= 0) {
@@ -543,7 +543,7 @@ export function GridGame() {
   }
   const windy = days.reduce((a, b) => (gwh(a, "wind") > gwh(b, "wind") ? a : b));
   return (
-    <div>
+    <main>
       <div className="relative overflow-hidden">
         <Scene day={windy} at={null} className="mx-auto block w-full max-w-[560px]" />
       </div>
@@ -558,6 +558,6 @@ export function GridGame() {
         <Explore days={days} />
         <Year days={days} />
       </div>
-    </div>
+    </main>
   );
 }

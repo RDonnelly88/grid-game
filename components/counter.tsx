@@ -3,6 +3,8 @@
 import { animate, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+import { EASE } from "@/lib/motion";
+
 /** A number that counts its way from what it was to what it is. */
 export function Counter({ value, from = value }: { value: number; from?: number }) {
   const reduced = useReducedMotion();
@@ -12,7 +14,7 @@ export function Counter({ value, from = value }: { value: number; from?: number 
   useEffect(() => {
     const controls = animate(at.current, value, {
       duration: reduced ? 0 : 0.9,
-      ease: [0.22, 1, 0.36, 1],
+      ease: EASE,
       onUpdate: (next) => {
         at.current = next;
         setShown(next);
