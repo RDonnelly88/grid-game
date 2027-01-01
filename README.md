@@ -88,7 +88,8 @@ npm run days -- --refresh  # lock to the days as they are now
 ```
 
 Every morning `.github/workflows/daily.yml` fetches what's missing, moves the lock, checks the game against it and
-commits the lock, which deploys it. A run that fails changes nothing on the site.
+opens a pull request with it. Once CI passes that's merged, which deploys it. A run that fails changes nothing on the
+site.
 
 What each station generated goes in up to three times, and the newest counts. The next morning it's what the station
 planned plus what it was told to change, which is close. About a week later it's the meter readings, and after a month
@@ -106,6 +107,9 @@ Vercel deploys `main`. `sql/` sets the schema up, with a login for each job. Set
 | --- | --- | --- |
 | `DATABASE_URL` | `gridgame_reader`, which only reads | Vercel, and the repository's secrets |
 | `LOADER_DATABASE_URL` | `gridgame_loader`, which reads and adds | The repository's secrets only |
+
+The morning's pull request needs one more repository secret, `PR_TOKEN`: a fine-grained GitHub token for this
+repository, which can read and write its contents and pull requests.
 
 ```bash
 DATABASE_URL="postgresql://gridgame_reader.<project ref>:<password>@<pooler host>:5432/postgres" npm run days

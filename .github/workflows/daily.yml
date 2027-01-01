@@ -1,12 +1,14 @@
 name: Daily days
 
 # Takes in yesterday: fetches the days the gridgame schema hasn't got from Elexon, and the meter readings that
-# have come in for older ones, adds them to it, locks to the result, checks the game against it, and commits the
-# new lock. The push to main deploys it. No data's ever committed: the lock is a time and a hash, and every build
+# have come in for older ones, adds them to it, locks to the result, checks the game against it, and opens a pull
+# request with the new lock. Once CI passes on that it's merged, which deploys it. No data's ever committed: the lock is a time and a hash, and every build
 # fetches what it names. It can be run by hand from the Actions tab too.
 #
 # Every step can be run again after a failure: builds take the days the lock names, so days added
-# with no commit after them change nothing on the site.
+# with no lock after them change nothing on the site.
+
+# PR_TOKEN is a token of the owner's, so the pull request and the commit are theirs.
 
 on:
   schedule:
@@ -18,13 +20,19 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+  pull-requests: read
+  checks: read
+  statuses: read
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.PR_TOKEN }}
 
       - uses: actions/setup-node@v4
         with:
@@ -46,14 +54,26 @@ jobs:
       - name: Check the game against them
         run: npm run check
 
-      - name: Commit the new lock
+      - name: Merge the new lock, once it passes
+        env:
+          GH_TOKEN: ${{ secrets.PR_TOKEN }}
+          READ: ${{ github.token }} # Only reads how the tests got on
         run: |
           git config user.name RDonnelly88
           git config user.email 22080740+RDonnelly88@users.noreply.github.com
           if git diff --quiet data/days.lock; then
             echo "Nothing new from Elexon."
           else
+            git switch -c "update-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             git add data/days.lock
             git commit -m "Take the days as of $(date -u +%F)"
-            git push
+            git push -u origin HEAD
+            gh pr create --base main --fill-first --body "Yesterday, and any meter readings that have come in since."
+            # CI takes a moment to start. Nothing's merged unless all of it passes.
+            for wait in 10 20 30 30 30; do
+              sleep "$wait"
+              [ "$(GH_TOKEN=$READ gh pr view --json statusCheckRollup --jq '.statusCheckRollup | length')" -gt 0 ] && break
+            done
+            GH_TOKEN=$READ gh pr checks --watch --fail-fast
+            gh pr merge --squash --delete-branch --body ""
           fi
