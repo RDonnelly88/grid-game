@@ -27,7 +27,7 @@ The [README](README.md) says what it is, how to run it, and how the days are fet
 - **What the characters say is worked out from the day**, in `lib/cast.ts`.
 - **Yesterday arrives by itself** each morning (`.github/workflows/daily.yml`). That job merges its own pull request once `ci.yml` passes, so what `ci.yml` checks is all that stands in front of the live site.
 - **The credits stay.** Elexon's licence asks for theirs.
-- **Packages are updated by hand.** Dependabot can't see the database login, so its checks would fail.
+- **Dependabot's pull requests are checked on made-up days** (`scripts/made-up.ts`), as it isn't given the database login, and Vercel doesn't build them. So the tests have to pass on those days as well as the real ones: `DAYS=made-up npm run days`.
 
 # What these apps share
 

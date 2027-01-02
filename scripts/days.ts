@@ -5,6 +5,7 @@
  *
  *   npm run days                 the data the lock names; runs before every build
  *   npm run days -- --refresh    lock to the data as it is now
+ *   DAYS=made-up npm run days    a year that never happened, for checks that aren't allowed the login
  *
  * Builds read what's locked, so loading new days changes nothing until a refresh moves the lock.
  *
@@ -19,6 +20,8 @@ import postgres from "postgres";
 import { spot } from "@/lib/coast";
 import type { Day } from "@/lib/day";
 import { fileOf, type Shift, type Station, type StationDay } from "@/lib/station";
+
+import { madeUp } from "./made-up";
 
 const folder = new URL("../public/days/", import.meta.url);
 const lockFile = new URL("../data/days.lock", import.meta.url);
@@ -41,7 +44,7 @@ type Row = {
   most: number;
   about: boolean;
 };
-type Listed = Pick<Station, "id" | "name" | "kind" | "lon" | "lat" | "near">;
+type Listed = Pick<Station, "id" | "name" | "kind" | "lon" | "lat" | "near"> & { units: string[] };
 
 function fail(message: string): never {
   console.error(message);
@@ -99,6 +102,36 @@ function totalled(listed: Listed[], rows: Row[]): Station[] {
   return stations;
 }
 
+/** The days and the stations, as the game reads them. */
+function filesOf(days: Day[], rows: Row[], listed: Listed[]): Files {
+  const files: Files = new Map([
+    ["days.json", lines(days)],
+    ["stations.json", `{"to":"${rows.at(-1)?.date}","all":${lines(totalled(listed, rows))}}`],
+    // Only the live view's route reads this one
+    ["units.json", lines(listed.map(({ id, units }) => ({ id, units })))],
+  ]);
+  const byDate = [...Map.groupBy(rows, (r) => r.date)].map(([date, all]): StationDay => {
+    const shift = (r: Row): Shift => ({
+      ...(r.mw && { mw: r.mw }),
+      ...(r.down && { down: r.down }),
+      ...(r.up && { up: r.up }),
+      ...((r.down_paid || r.up_paid) && { paid: [r.down_paid, r.up_paid] }),
+      ...(r.about && { about: true }),
+    });
+    // Before the meters are read, it's all from the plans
+    const planned = all.every((r) => r.about);
+    return {
+      date,
+      ...(planned && { planned }),
+      all: Object.fromEntries(all.map((r) => [r.station, shift(r)])),
+    };
+  });
+  for (const [week, all] of Map.groupBy(byDate, (d) => fileOf(d.date))) {
+    files.set(`map/${week}.json`, lines(all));
+  }
+  return files;
+}
+
 /** The last year of what had been fetched by then, as the game reads it. Without a moment, it's now. */
 async function read(databaseUrl: string, by?: string): Promise<{ at: string; files: Files }> {
   // prepare: false because the pooler in transaction mode has no prepared statements
@@ -120,35 +153,17 @@ async function read(databaseUrl: string, by?: string): Promise<{ at: string; fil
       select date::text, station, mw, down, up, down_paid, up_paid, mwh::float, earned::float, most, about from gridgame.station_days s
       where date >= ${days[0].day.date} and fetched_at = (select max(fetched_at) from gridgame.station_days x where x.date = s.date and x.fetched_at <= ${at}::timestamptz) order by date, station`;
     const listed = await sql<
-      (Listed & { units: string[] })[]
+      Listed[]
     >`select id, name, kind, lon::float, lat::float, near, units from gridgame.stations order by id`;
 
-    const files: Files = new Map([
-      ["days.json", lines(days.map((d) => d.day))],
-      ["stations.json", `{"to":"${rows.at(-1)?.date}","all":${lines(totalled(listed, rows))}}`],
-      // Only the live view's route reads this one
-      ["units.json", lines(listed.map(({ id, units }) => ({ id, units })))],
-    ]);
-    const byDate = [...Map.groupBy(rows, (r) => r.date)].map(([date, all]): StationDay => {
-      const shift = (r: Row): Shift => ({
-        ...(r.mw && { mw: r.mw }),
-        ...(r.down && { down: r.down }),
-        ...(r.up && { up: r.up }),
-        ...((r.down_paid || r.up_paid) && { paid: [r.down_paid, r.up_paid] }),
-        ...(r.about && { about: true }),
-      });
-      // Before the meters are read, it's all from the plans
-      const planned = all.every((r) => r.about);
-      return {
-        date,
-        ...(planned && { planned }),
-        all: Object.fromEntries(all.map((r) => [r.station, shift(r)])),
-      };
-    });
-    for (const [week, all] of Map.groupBy(byDate, (d) => fileOf(d.date))) {
-      files.set(`map/${week}.json`, lines(all));
-    }
-    return { at, files };
+    return {
+      at,
+      files: filesOf(
+        days.map((d) => d.day),
+        rows,
+        listed,
+      ),
+    };
   } finally {
     await sql.end();
   }
@@ -179,7 +194,13 @@ const url = process.env.DATABASE_URL;
 // Only the message, never the error itself, which can carry the connection string
 const reason = (e: Error) => fail(`Couldn't fetch the days: ${e.message}`);
 
-if (refresh) {
+if (process.env.DAYS === "made-up") {
+  // Vercel's builds are the ones people see
+  if (process.env.VERCEL) fail("The site only goes up with real days.");
+  const { days, rows, listed } = madeUp();
+  save(filesOf(days, rows, listed));
+  console.log("Days made up. None of them happened.");
+} else if (refresh) {
   if (!url) {
     fail("A refresh reads the database, so it needs DATABASE_URL, the site's read-only login.");
   }

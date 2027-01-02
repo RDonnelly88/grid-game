@@ -86,7 +86,11 @@ the build if it isn't what it should be.
 npm run days               # the days the lock names
 npm run days:fetch         # add the days that are missing to the schema, from Elexon
 npm run days -- --refresh  # lock to the days as they are now
+DAYS=made-up npm run days  # a year that never happened, which needs no login
 ```
+
+Dependabot isn't given the database login, so CI checks its pull requests on the made-up year. Vercel's builds do have the
+login, so it doesn't build them. Made-up days can't go on the site: a build on Vercel stops if it's asked for them.
 
 Every morning `.github/workflows/daily.yml` fetches what's missing, moves the lock, checks the game against it and
 merges the lock through a pull request, which deploys it. A run that fails changes nothing on the site. It needs "Allow
