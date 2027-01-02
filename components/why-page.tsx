@@ -37,10 +37,10 @@ function Reasons({ days }: { days: Day[] }) {
         title="How the price is set"
         says={
           <p>
-            Power stations are used in order of cost, cheapest first. Wind and solar have no fuel to
-            pay for, so they go first. In the day-ahead auction, the last station needed sets the
-            price for everyone, and that is often a gas plant. On a windy day fewer gas plants are
-            needed, so the price falls.
+            Power plants are used in order of cost, cheapest first. Wind and solar have no fuel to
+            pay for, so they go first. In the day-ahead auction, the last one needed sets the price
+            for everyone, and that is often a gas plant. On a windy day fewer gas plants are needed,
+            so the price falls.
           </p>
         }
       >

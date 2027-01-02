@@ -21,10 +21,11 @@
   --fair-soft: #ffefc4;
   --bad: #c22d17;
   --bad-soft: #ffe2da;
-  /* What generated the country’s power in the charts. In this order they can be told apart by anyone */
+  /* What generated the country’s power in the charts. In the order they’re stacked, anyone can tell them apart */
   --source-wind: #00897b;
   --source-solar: #c98f00;
   --source-nuclear: #7c5bd6;
+  --source-biomass: #2f5d1e;
   --source-other: #7d8b8e;
   --source-gas: #b5651d;
   --source-abroad: #2f74c8;
@@ -62,6 +63,9 @@
     --source-wind: #17a398;
     --source-solar: #c98f00;
     --source-nuclear: #9a7cf0;
+    --source-biomass: #a8cf5a;
+    /* White can’t be read on it */
+    --on-biomass: #06262b;
     --source-other: #8d9da0;
     --source-gas: #c8702a;
     --source-abroad: #4a8fe0;
@@ -98,6 +102,9 @@
   --source-wind: #17a398;
   --source-solar: #c98f00;
   --source-nuclear: #9a7cf0;
+  --source-biomass: #a8cf5a;
+  /* White can’t be read on it */
+  --on-biomass: #06262b;
   --source-other: #8d9da0;
   --source-gas: #c8702a;
   --source-abroad: #4a8fe0;

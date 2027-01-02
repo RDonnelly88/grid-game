@@ -119,7 +119,7 @@ test("explains balancing, on the biggest day for it and on what stations ask for
   ).toBeVisible();
   await page.getByRole("button", { name: "Turning up" }).click();
   await expect(
-    page.getByRole("img", { name: /^What stations were paid a MWh to turn up/ }),
+    page.getByRole("img", { name: /^What sites were paid a MWh to turn up/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("img", { name: /^What gas plants were paid to turn up/ }),
@@ -159,7 +159,7 @@ test("says the same things about a station for today, a day and the year", async
   await page.goto("/map");
   for (const span of ["Today so far", "A day", "The year"]) {
     await page.getByRole("button", { name: span, exact: true }).click();
-    await page.getByLabel("Find a station").selectOption({ label: farm.name });
+    await page.getByLabel("Find a site").selectOption({ label: farm.name });
     const card = page.getByRole("region", { name: farm.name });
     for (const stat of ["Generated", "GWA", "Turned down", "Turned up"]) {
       await expect(
@@ -179,7 +179,7 @@ test("says the same things about a station for today, a day and the year", async
 
 test("has a GWA for charging and one for discharging", async ({ page }) => {
   await page.goto("/map");
-  await page.getByLabel("Find a station").selectOption({ label: battery.name });
+  await page.getByLabel("Find a site").selectOption({ label: battery.name });
   const card = page.getByRole("region", { name: battery.name });
   for (const span of ["A day", "The year"]) {
     await page.getByRole("button", { name: span, exact: true }).click();
@@ -201,7 +201,7 @@ test("stays on the station that’s picked, whichever day it is", async ({ page 
   // One that would never be picked for being the biggest
   const small = stations.at(-1)!;
   await page.goto("/map");
-  await page.getByLabel("Find a station").selectOption({ label: small.name });
+  await page.getByLabel("Find a site").selectOption({ label: small.name });
   const card = page.getByRole("region", { name: small.name });
   await expect(card).toBeVisible();
   for (const press of ["A day", "The day before", "The year", "Today so far"]) {

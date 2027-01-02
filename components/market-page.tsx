@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ContractChart } from "@/components/contract";
 import { HedgeChart } from "@/components/hedge";
 import { Terms } from "@/components/terms";
-import { BANDS, GUIDE, Next, Part, Sources, WhyFrame } from "@/components/why-frame";
+import { BANDS, Next, Part, Sources, WhyFrame } from "@/components/why-frame";
 import type { Day } from "@/lib/day";
 
 /** Every time a MWh can change hands, from the first to the last. */
@@ -33,7 +33,7 @@ const STEPS = [
   {
     when: "The half hour",
     title: "Balancing",
-    what: "NESO pays some stations to change their plans, so that supply matches demand and the power lines aren’t overloaded.",
+    what: "NESO pays some sites to change their plans, so that supply matches demand and the power lines aren’t overloaded.",
   },
   {
     when: "Afterwards",
@@ -71,7 +71,7 @@ const Timeline = () => (
 const OTHERS = [
   {
     name: "Renewables Obligation",
-    what: "The support scheme before CfDs. Wind farms get certificates for what they generate, worth about £69 each this year, on top of the market price. Onshore farms get about one per MWh, and offshore farms nearer two. It closed to new projects in March 2017 and ends in 2037.",
+    what: "The support scheme before CfDs. Wind farms get certificates for what they generate, worth about £69 each this year, on top of the market price. Onshore wind farms get about one per MWh, and offshore ones nearer two. It closed to new projects in March 2017 and ends in 2037.",
   },
   {
     name: "Power purchase agreement",
@@ -79,7 +79,7 @@ const OTHERS = [
   },
   {
     name: "Capacity Market",
-    what: "Payment for being available when demand is high, whether or not the station has to run. The last auction, for the year from October 2029, cleared at £27 per kW.",
+    what: "Payment for being available when demand is high, whether or not the site has to run. The last auction, for the year from October 2029, cleared at £27 per kW.",
   },
 ];
 
@@ -143,8 +143,8 @@ function Market({ days }: { days: Day[] }) {
         title="Other income"
         says={
           <p>
-            Stations can be paid in other ways too. None of these are included in the income shown
-            on the map.
+            Sites can be paid in other ways too. None of these are included in the income shown on
+            the map.
           </p>
         }
       >
@@ -158,7 +158,6 @@ function Market({ days }: { days: Day[] }) {
       />
       <Sources
         all={[
-          { ...GUIDE, what: "for how trading and contracts work" },
           {
             href: "https://www.elexon.co.uk/bsc/glossary/gate-closure/",
             name: "Elexon",

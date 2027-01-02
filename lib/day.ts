@@ -3,6 +3,7 @@ export const MADE = [
   "nuclear",
   "wind",
   "solar",
+  "biomass",
   "other",
   "gas",
   "abroad",
@@ -15,6 +16,7 @@ export const MADE_NAMES: Record<Made, string> = {
   nuclear: "Nuclear",
   wind: "Wind",
   solar: "Solar",
+  biomass: "Biomass",
   other: "Other",
   gas: "Gas",
   abroad: "Imports",
@@ -61,22 +63,25 @@ export type Forecast = Pick<Day, "date" | "forecast"> & { published: string };
 /** What a day's power can be added up from */
 export type Power = Pick<Day, "made" | "gave">;
 
-/** A day as Elexon has it, which counts batteries and pumped hydro in with the rest. */
-export type Fetched = Omit<Day, "made" | "gave"> & { made: Omit<Day["made"], keyof Stores> };
+/** What the sites themselves say, for the kinds that are kept in with the rest. GW by the half hour */
+export type FromSites = { net: Stores; gave: Stores; biomass: number[] };
+
+/** A day as it's kept, which has biomass, batteries and pumped hydro in with the rest. */
+export type Fetched = Omit<Day, "made" | "gave"> & {
+  made: Omit<Day["made"], keyof Stores | "biomass">;
+};
 
 /**
- * Takes batteries and pumped hydro out of the rest, and gives them a line each. Elexon's figure for the rest
- * has what pumped hydro uses to pump taken off it, but not what batteries use to fill up.
+ * Takes biomass, batteries and pumped hydro out of the rest, and gives them a line each. The figure for the
+ * rest has what pumped hydro uses to pump taken off it, but not what batteries use to fill up.
  */
-export const withStores = (
-  made: Fetched["made"],
-  { net, gave }: { net: Stores; gave: Stores },
-): Power => ({
+export const takenOut = (made: Fetched["made"], { net, gave, biomass }: FromSites): Power => ({
   made: {
     ...made,
     ...net,
+    biomass,
     other: made.other.map((gw, i) =>
-      Math.max(0, Number((gw - net.pumped[i] - gave.battery[i]).toFixed(2))),
+      Math.max(0, Number((gw - net.pumped[i] - gave.battery[i] - biomass[i]).toFixed(2))),
     ),
   },
   gave,

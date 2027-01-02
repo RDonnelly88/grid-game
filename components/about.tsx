@@ -6,7 +6,7 @@ import { Card, MAIN, PageHead } from "@/components/ui";
 const FRESH = [
   {
     name: "Live",
-    what: "National figures are a few minutes old. Station figures are estimates from each station’s plans and any changes NESO asked for.",
+    what: "National figures are a few minutes old. Figures for individual sites are estimates, based on their plans and any changes NESO asked for.",
   },
   {
     name: "The day after",
@@ -14,7 +14,7 @@ const FRESH = [
   },
   {
     name: "After about a week",
-    what: "Meter readings replace the estimates for each station.",
+    what: "Meter readings replace the estimates for each site.",
   },
   {
     name: "After a month",
@@ -33,11 +33,29 @@ const PRICES = [
   },
   {
     name: "Balancing prices",
-    what: "What each station is paid to turn up or down. Every station sets its own, and they’re shown on the map.",
+    what: "What each site is paid to turn up or down. They all set their own, and they’re shown on the map.",
   },
   {
     name: "GWA",
-    what: "Generation-weighted average: the average market price, weighted by how much a station generated in each half hour. Batteries and pumped hydro have one for discharging and one for charging.",
+    what: "Generation-weighted average: the average market price, weighted by how much a site generated in each half hour. Batteries and pumped hydro have one for discharging and one for charging.",
+  },
+];
+
+const OTHERS = [
+  {
+    href: "https://stevesommerville.com/",
+    name: "Steve Sommerville",
+    what: "A model of Britain’s transmission network, and what it costs to run the system. Steve’s guide to how it all works helped with our Why pages.",
+  },
+  {
+    href: "https://renewables-map.robinhawkes.com/",
+    name: "GB Renewables Map",
+    what: "Robin Hawkes’ live map of renewable generation across Great Britain.",
+  },
+  {
+    href: "https://app.electricitymaps.com/map/fifteen_minutes",
+    name: "Electricity Maps",
+    what: "A live map of the carbon footprint of electricity around the world.",
   },
 ];
 
@@ -101,8 +119,8 @@ export function About() {
               Batteries covers the large ones shown on the map. Others are counted under “Other”.
             </li>
             <li>
-              Station income is worked out from the market price, so it isn’t what the owner was
-              actually paid.
+              Income for each site is worked out from the market price, so it isn’t what the owner
+              was actually paid.
             </li>
             <li>
               Balancing costs only cover the balancing mechanism. The National Energy System
@@ -114,8 +132,27 @@ export function About() {
             </li>
             <li>
               Some meter readings are missing or wrong. Where we’ve used an estimate instead, the
-              station’s card says so.
+              site’s card on the map says so.
             </li>
+          </ul>
+        </Card>
+        <Card>
+          <h2 className="display text-2xl">Other great resources</h2>
+          <p className="mt-2">These helped inspire this site, and they’re all worth a look.</p>
+          <ul className="mt-3 flex max-w-[66ch] flex-col gap-3">
+            {OTHERS.map(({ href, name, what }) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener"
+                  className="font-bold underline underline-offset-2"
+                >
+                  {name}
+                </a>
+                <span className="block">{what}</span>
+              </li>
+            ))}
           </ul>
         </Card>
         <Card>

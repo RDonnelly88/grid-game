@@ -1,8 +1,8 @@
-import { withStores, type Day, type Fetched, type Forecast } from "./day";
+import { takenOut, type Day, type Fetched, type Forecast } from "./day";
 import {
   gridFrom,
   isStore,
-  storesIn,
+  fromSites,
   type Listed,
   type Live,
   type Shift,
@@ -504,7 +504,7 @@ export async function fetchOver(
   const halves = day.price.length;
   const all = inStations(units, stations, halves);
   return {
-    day: { ...day, ...withStores(day.made, storesIn(all, stations, halves)) },
+    day: { ...day, ...takenOut(day.made, fromSites(all, stations, halves)) },
     station: { date, planned: true, all },
   };
 }
@@ -671,13 +671,13 @@ export async function fetchLive(stations: readonly Listed[], now = new Date()): 
     date,
     price: nearest(soFar(market, "price", (r) => Number(r.volume) > 0)).map((n) => round(n, 1)),
     system: nearest(soFar(system, "systemSellPrice", () => true)).map((n) => round(n, 1)),
-    ...withStores(
+    ...takenOut(
       {
         ...here,
         solar: nearest(sunny.map((n, i) => n ?? shares[i] ?? null)).map((n) => round(n, 2)),
         abroad,
       },
-      storesIn(shifts, stations, at + 1),
+      fromSites(shifts, stations, at + 1),
     ),
     grid: gridFrom(shifts, stations),
     all: shifts,

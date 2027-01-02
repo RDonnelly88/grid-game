@@ -124,7 +124,7 @@ function MixChart({ flows, along, at, onAt }: Drawn) {
                   x={Math.min(last, Math.max(first, to.x(mid + 0.5)))}
                   y={to.y(middle) + 5}
                   textAnchor="middle"
-                  fill="#ffffff"
+                  fill={`var(--on-${l.m}, #ffffff)`}
                   stroke={colour(l.m)}
                   strokeWidth="3"
                   paintOrder="stroke"
@@ -169,7 +169,7 @@ function StoreChart({ flows, along, at, onAt }: Drawn) {
 }
 
 /** Nobody can tell a cable or another country's power stations what to do */
-const TOLD = ["wind", "solar", "nuclear", "other", "gas", "pumped", "battery"] as const;
+const TOLD = ["wind", "solar", "nuclear", "biomass", "other", "gas", "pumped", "battery"] as const;
 
 /** What the grid told everybody to change: more over the line, and less under it. */
 function ToldChart({ flows, along, at, onAt }: Drawn) {
@@ -186,7 +186,7 @@ function ToldChart({ flows, along, at, onAt }: Drawn) {
       filled={filled}
       at={at}
       onAt={onAt}
-      label={`How much NESO turned power stations up and down, in GW: up by as much as ${num(most, 1)} GW, and down by as much as ${num(-least, 1)} GW.`}
+      label={`How much NESO turned sites up and down, in GW: up by as much as ${num(most, 1)} GW, and down by as much as ${num(-least, 1)} GW.`}
     >
       {(to) => (
         <>
@@ -564,13 +564,15 @@ export function ToldFigure({
           </p>
           <ToldKey flows={told} grid={grid} hours={hours} at={at} />
           <p className="mt-2 text-sm text-muted">
-            Above the line is turned up, and below it is turned down. This covers the stations on
-            the map, which is nearly all of them.
+            Above the line is turned up, and below it is turned down. This covers the sites on the
+            map, which is nearly all of them.
           </p>
         </>
       ) : (
         <p role="status" className="grid min-h-[172px] place-items-center rounded-xl bg-soft p-4">
-          {told === null ? "Elexon has no station data for this day." : "Loading station data…"}
+          {told === null
+            ? "Elexon has no data for individual sites on this day."
+            : "Loading data for each site…"}
         </p>
       )}
     </figure>
@@ -829,8 +831,8 @@ export function Numbers({ days, name }: { days: Charted[]; name: string }) {
         {title}
       </summary>
       <p className="pb-1 text-[15px] text-muted">
-        GW generated, and £ a MWh{one ? "" : ", averaged over each month"}. “Other” is mostly
-        biomass, with some hydro. A minus means exporting or charging.
+        GW generated, and £ a MWh{one ? "" : ", averaged over each month"}. “Other” includes hydro.
+        A minus means exporting or charging.
       </p>
       <div
         className="scrolls overflow-x-auto"

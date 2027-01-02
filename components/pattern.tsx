@@ -187,7 +187,7 @@ export function patternSays(name: string, pattern: Pattern) {
     return {
       title: "Its price hardly changes",
       says: same,
-      fits: `That is how a wind farm on the older **Renewables Obligation** would behave. It earns certificates for what it generates, worth about £${CERTIFICATE} each whatever the market price is. Onshore farms get about one per MWh, and offshore farms nearer two. When it’s turned down it charges for the certificates it loses, and often a bit more.`,
+      fits: `That is how a wind farm on the older **Renewables Obligation** would behave. It earns certificates for what it generates, worth about £${CERTIFICATE} each whatever the market price is. Onshore wind farms get about one per MWh, and offshore ones nearer two. When it’s turned down it charges for the certificates it loses, and often a bit more.`,
       guess: true,
     };
   }

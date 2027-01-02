@@ -75,7 +75,7 @@ const Balancing = ({ lines }: { lines: string[] }) => (
       </p>
     ))}
     <p className="text-sm text-muted">
-      NESO also buys other services, such as keeping stations on standby, so its total bill is
+      NESO also buys other services, such as keeping power plants on standby, so its total bill is
       higher.
     </p>
   </section>
@@ -160,7 +160,8 @@ const COUNTED = [
   "**Solar** is an estimate that includes rooftop panels.",
   "**Imports** are net: power coming in through the interconnectors, less power going out.",
   "**Batteries** covers the large ones shown on the map. Smaller ones are counted under “Other”.",
-  "**Other** is mostly biomass, with some hydro.",
+  "**Biomass** is added up from the sites on the map, and Drax generates most of it.",
+  "**Other** is hydro, and whatever Elexon only lists as “other”.",
 ];
 
 /** What generated the power, what was stored, and what it all cost. */

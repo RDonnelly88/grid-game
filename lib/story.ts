@@ -64,8 +64,8 @@ export function gridSays(days: Pick<Sofar, "grid" | "made" | "gave">[], over: st
   const wind = all((d) => gwh(d, "wind"));
   const lines = [
     total >= 0
-      ? `${over} the National Energy System Operator (NESO) paid power stations about **${money(total * 1e6)}** through the balancing mechanism to change their plans.`
-      : `${over} the National Energy System Operator (NESO) made **${money(-total * 1e6)}** from balancing, because stations paid it more to turn down than it paid others to turn up.`,
+      ? `${over} the National Energy System Operator (NESO) paid wind farms, power plants and batteries about **${money(total * 1e6)}** through the balancing mechanism to change their plans.`
+      : `${over} the National Energy System Operator (NESO) made **${money(-total * 1e6)}** from balancing, because sites paid it more to turn down than it paid others to turn up.`,
   ];
   if (windOff >= 10) {
     lines.push(
@@ -81,7 +81,7 @@ export function gridSays(days: Pick<Sofar, "grid" | "made" | "gave">[], over: st
   // Or the two of them would come to more than the whole lot, and it'd look like a mistake
   if (total >= 0 && others < -0.05) {
     lines.push(
-      `All the other stations together paid NESO about **${money(-others * 1e6)}**, because turning down saves them fuel.`,
+      `All the other sites together paid NESO about **${money(-others * 1e6)}**, because turning down saves them fuel.`,
     );
   }
   return lines;

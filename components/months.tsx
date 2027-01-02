@@ -76,7 +76,7 @@ export function MonthsChart({ days }: { days: Day[] }) {
         }}
       </Frame>
       <p className="mt-1 text-sm text-muted">
-        Some stations pay NESO to turn down, because they save fuel. Counting those and everything
+        Some sites pay NESO to turn down, because they save fuel. Counting those and everything
         else, balancing cost {money(over((m) => m.total) * 1e6)}.
       </p>
     </figure>
