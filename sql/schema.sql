@@ -1,10 +1,11 @@
 -- The game's data: real days on the grid, from Elexon, in a schema of their own. Run with the project's
 -- postgres login, then loader.sql and reader.sql. Safe to run again.
 --
--- gridgame.stations is filled in by hand, and there's no copy of it in the repo. The names, and which units go
--- together, are mostly from the Power Station Dictionary (CC BY 4.0). Its places can be a long way out, so
+-- gridgame.stations is filled in by hand. There's no copy of the first ones in the repo. Their names, and which
+-- units go together, are mostly from the Power Station Dictionary (CC BY 4.0). Its places can be a long way out, so
 -- they're from Wikidata where it has them, then the Global Power Plant Database (CC BY 4.0), then the nearest
--- place on Wikipedia. After adding or moving one, run the daily job, as builds are locked to the ones there were.
+-- place on Wikipedia. The rest are in sites.sql, with where each one came from, and that's where to add another.
+-- After adding or moving one, run the daily job, as builds are locked to the ones there were.
 -- It also goes back and gets the past year for one that's been added, or that's had its units changed. When
 -- Elexon has a new unit that isn't in here, it opens an issue to say so (scripts/unlisted.ts).
 --
