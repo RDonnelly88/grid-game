@@ -29,7 +29,7 @@ export function Lately({ days, call }: { days: Day[]; call: Call }) {
   return (
     <figure ref={ref}>
       <figcaption className="flex flex-wrap gap-x-4 text-[15px]">
-        <span className="font-bold">The last {days.length} days, and your call</span>
+        <span className="font-bold">The last {days.length} days and your guess</span>
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden
@@ -40,7 +40,7 @@ export function Lately({ days, call }: { days: Day[]; call: Call }) {
         </span>
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="size-3 rotate-45 border-2 border-text bg-sun" />
-          Your call
+          Your guess
         </span>
       </figcaption>
       <svg

@@ -34,7 +34,7 @@ export function Now() {
             ? `${timeOf(live.at)}, ${pounds(live.price[live.price.length - 1])} a MWh`
             : day
               ? `${pounds(average(day))} a MWh`
-              : "Ringing round…"}
+              : "Loading…"}
         </p>
       </header>
       <div className="relative aspect-[2/1] overflow-hidden bg-soft">
@@ -52,8 +52,8 @@ export function Now() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-edge px-4 py-3 text-[15px]">
           <p>
             {live
-              ? "Elexon’s not picking up, so that’s the last we heard."
-              : "Elexon’s not picking up, so this is the last whole day."}
+              ? "Can’t reach Elexon, so this is the latest we have."
+              : "Can’t reach Elexon, so this is the last full day."}
           </p>
           <Quiet onClick={() => void refetch()}>Try again</Quiet>
         </div>

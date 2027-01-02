@@ -5,67 +5,64 @@ import { Card, MAIN, PageHead } from "@/components/ui";
 
 const FRESH = [
   {
-    name: "Right now",
-    what: "Where the country’s power’s coming from is a few minutes old. What each station’s up to is what it said it was about to do, plus what the grid’s told it to change.",
+    name: "Live",
+    what: "National figures are a few minutes old. Station figures are estimates from each station’s plans and any changes NESO asked for.",
   },
   {
     name: "The day after",
-    what: "Yesterday’s power, prices and balancing come in over the morning, and calls on it are scored once they’re all there.",
+    what: "Generation, prices and balancing for the day before arrive during the morning. Guesses are scored once they’re all in.",
   },
   {
-    name: "A week or so on",
-    what: "The meters have been read, so each station shows what it really did.",
+    name: "After about a week",
+    what: "Meter readings replace the estimates for each station.",
   },
   {
     name: "After a month",
-    what: "The readings have been checked and corrected, and that’s the one that’s kept.",
+    what: "Corrected meter readings replace the first ones, and aren’t changed again.",
   },
 ];
 
 const PRICES = [
   {
     name: "Market price",
-    what: "The market index price: the average that power changed hands for just before each half hour. It’s the one you guess, and GWA’s worked out from it. It’s not the day-ahead price, and it’s before any contract or subsidy.",
+    what: "The market index price: the average price of trades in the run-up to each half hour. This is the price you guess, and the one GWA is based on. It isn’t the day-ahead price.",
   },
   {
     name: "System price",
-    what: "What anyone pays, or gets, for generating or using a different amount from what they’d sold or bought. There’s one for the whole country each half hour.",
+    what: "What companies pay or receive when they generate or use a different amount from what they traded. There is one for the whole country each half hour.",
   },
   {
     name: "Balancing prices",
-    what: "What each station’s paid to turn up or down when the grid asks. Every station names its own, so there isn’t one for the country. They’re on the map.",
+    what: "What each station is paid to turn up or down. Every station sets its own, and they’re shown on the map.",
   },
   {
     name: "GWA",
-    what: "Generation-weighted average: what a station’s power fetched on average, counting each half hour by how much it generated in it. Everybody’s counted at the market price, so it only means something over a day or more.",
+    what: "Generation-weighted average: the average market price, weighted by how much a station generated in each half hour. Batteries and pumped hydro have one for discharging and one for charging.",
   },
 ];
 
 export function About() {
   return (
     <main className={MAIN}>
-      <PageHead
-        title="About"
-        help="What this is, where the numbers come from, and how far to trust them."
-      />
+      <PageHead title="About" help="How the game works, and where the data comes from." />
       <div className="flex flex-col gap-4">
         <Card>
-          <h2 className="display text-2xl">What this is</h2>
+          <h2 className="display text-2xl">The game</h2>
           <div className="mt-2 flex max-w-[66ch] flex-col gap-3">
             <p>
-              A daily guessing game about Britain’s power. Say how much wind there’ll be tomorrow
-              and what power will cost, by midnight. You get up to 50 points for each, and the real
-              numbers come in the morning after it’s over.
+              Guess how much wind power Britain will generate tomorrow, and the average price. You
+              have until midnight, and there are up to 50 points for each. Results come in the
+              morning after the day is over.
             </p>
             <p>
-              If that’s too long to wait, you can{" "}
+              You can also{" "}
               <Link href="/week" className="font-bold underline underline-offset-2">
-                play a week that’s already been
+                play a past week
               </Link>
               .
             </p>
             <p>
-              If you’d rather run the company, try{" "}
+              For a game about running a wind company, try{" "}
               <a
                 href="https://playturbinetycoon.vercel.app"
                 target="_blank"
@@ -79,52 +76,53 @@ export function About() {
           </div>
         </Card>
         <Card>
-          <h2 className="display text-2xl">Which price is which</h2>
+          <h2 className="display text-2xl">Prices</h2>
           <Terms all={PRICES} />
         </Card>
         <Card>
-          <h2 className="display text-2xl">How fresh it is</h2>
+          <h2 className="display text-2xl">When the data is updated</h2>
           <Terms all={FRESH} />
         </Card>
         <Card>
-          <h2 className="display text-2xl">What to watch for</h2>
+          <h2 className="display text-2xl">What’s included</h2>
           <ul className="mt-2 flex list-disc flex-col gap-2 pl-5">
             <li>
-              Wind is the farms that are metered nationally. Smaller ones feed the local network,
-              and generate getting on for a quarter as much again.
+              Wind covers wind farms metered nationally. Smaller ones on local networks generate
+              nearly a quarter as much again.
             </li>
             <li>
-              Solar’s an estimate, as nobody meters every roof. It counts them all on the charts,
-              but rooftops and most small sites aren’t on the map.
-            </li>
-            <li>What came from abroad is what came in down the cables, less what went out.</li>
-            <li>
-              The batteries are the big ones. Smaller ones, and a few that aren’t on the map yet,
-              are in with the rest.
+              Solar is an estimate. The charts include rooftop panels, but the map only shows large
+              sites.
             </li>
             <li>
-              What a station earned is worked out from the market price, so it’s not what its owner
-              was really paid.
+              Imports are net: power coming in through the interconnectors, less power going out.
             </li>
             <li>
-              The cost of balancing is what went through the balancing mechanism. The National
-              Energy System Operator pays for some help in other ways, so its whole bill is bigger.
+              Batteries covers the large ones shown on the map. Others are counted under “Other”.
             </li>
             <li>
-              A wind farm’s plan is a forecast, so until the meters are in it can be a fair bit out.
-              Gas is usually spot on.
+              Station income is worked out from the market price, so it isn’t what the owner was
+              actually paid.
             </li>
             <li>
-              Now and again a meter isn’t read, or a price is missing. Where that’s been filled in
-              for a station, it says “about”.
+              Balancing costs only cover the balancing mechanism. The National Energy System
+              Operator (NESO) also buys other services, so its total bill is higher.
+            </li>
+            <li>
+              Estimates for wind farms can be well out until the meter readings arrive, because
+              their plans are forecasts. Estimates for gas plants are usually close.
+            </li>
+            <li>
+              Some meter readings are missing or wrong. Where we’ve used an estimate instead, the
+              station’s card says so.
             </li>
           </ul>
         </Card>
         <Card>
-          <h2 className="display text-2xl">What’s kept</h2>
+          <h2 className="display text-2xl">Privacy</h2>
           <p className="mt-2 max-w-[66ch]">
-            Your calls and your scores stay on your own device. Visits are counted, without cookies
-            or names.
+            Your guesses and scores are saved on your device. We count visits, without cookies or
+            names.
           </p>
         </Card>
       </div>

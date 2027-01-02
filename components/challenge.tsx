@@ -51,14 +51,14 @@ export function Offer({
       <div>
         <h1 className="display text-5xl">{challenge.beat} to beat</h1>
         <p className="mt-2 text-lg">
-          Somebody got that out of {MOST} on the {weekFrom(challenge.from)}. Same seven days, same
-          weather. Think you can do better?
+          Someone scored that out of {MOST} on the {weekFrom(challenge.from)}. You’ll get the same
+          seven days.
         </p>
       </div>
       {children}
       {losing && (
         <p className="rounded-xl bg-fair-soft px-4 py-3">
-          <strong>You’re part way through a week.</strong> Taking this on means giving it up.
+          <strong>You’re part way through a week.</strong> If you take this on, you’ll lose it.
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">

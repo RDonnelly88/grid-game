@@ -1,5 +1,5 @@
 import { MarketPage } from "@/components/market-page";
 
-export const metadata = { title: "How power’s bought and sold" };
+export const metadata = { title: "How power is bought and sold" };
 
 export default MarketPage;

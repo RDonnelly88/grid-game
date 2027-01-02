@@ -19,8 +19,8 @@ export function MonthsChart({ days }: { days: Day[] }) {
     total: over((m) => m.total),
   };
   const bars = [
-    { name: "To gas, for generating more", key: "gas", fill: "bg-[var(--source-gas)]" },
-    { name: "To wind, for generating less", key: "wind", fill: "bg-[var(--source-wind)]" },
+    { name: "Paid to gas, to turn up", key: "gas", fill: "bg-[var(--source-gas)]" },
+    { name: "Paid to wind, to turn down", key: "wind", fill: "bg-[var(--source-wind)]" },
   ] as const;
   const every = all.flatMap((m) => [m.gas, m.wind]);
   return (
@@ -52,7 +52,7 @@ export function MonthsChart({ days }: { days: Day[] }) {
         filled={all.length}
         at={at}
         onAt={setAt}
-        label={`What gas plants got for generating more and wind farms for generating less each month. Over the year that was ${money(over((m) => m.gas) * 1e6)} and ${money(over((m) => m.wind) * 1e6)}.`}
+        label={`What gas plants were paid to turn up and wind farms to turn down each month. Over the year that was ${money(over((m) => m.gas) * 1e6)} and ${money(over((m) => m.wind) * 1e6)}.`}
       >
         {(to) => {
           const wide = (to.x(1) - to.x(0) - 4) / 2;
@@ -76,8 +76,8 @@ export function MonthsChart({ days }: { days: Day[] }) {
         }}
       </Frame>
       <p className="mt-1 text-sm text-muted">
-        Some stations pay when they’re told to generate less, as it saves them the fuel. With that
-        and everything else counted, balancing came to {money(over((m) => m.total) * 1e6)}.
+        Some stations pay NESO to turn down, because they save fuel. Counting those and everything
+        else, balancing cost {money(over((m) => m.total) * 1e6)}.
       </p>
     </figure>
   );

@@ -81,8 +81,8 @@ export function weeks(days: Day[]) {
 export const KINDS = {
   any: { name: "Any old week", says: "Seven days in a row from the past year." },
   gale: { name: "A right hoolie", says: "One of the windiest weeks of the year." },
-  still: { name: "Dead calm", says: "Hardly a breath. Power isn’t cheap." },
-  wild: { name: "All over the place", says: "A week when the price couldn’t sit still." },
+  still: { name: "Dead calm", says: "One of the calmest weeks, when power tends to cost more." },
+  wild: { name: "All over the place", says: "A week when the price moved a lot." },
 } as const;
 export type Kind = keyof typeof KINDS;
 
@@ -130,10 +130,12 @@ export const PLAYING: Store<Game | null> = {
 /** How the week's summed up. */
 export function ending(total: number) {
   if (total >= 580) {
-    return { title: "Blew it away", says: "Close nearly every day, on both of them." };
+    return { title: "Blew it away", says: "Close nearly every day, on both wind and price." };
   }
   if (total >= 520) return { title: "A good stiff breeze", says: "Close most of the time." };
-  if (total >= 440) return { title: "Light and variable", says: "Some good calls, and some not." };
-  if (total >= 340) return { title: "Wind in your face", says: "It didn’t make it easy." };
-  return { title: "Umbrella inside out", says: "Everyone has a week like that." };
+  if (total >= 440) {
+    return { title: "Light and variable", says: "Close on some days, and well out on others." };
+  }
+  if (total >= 340) return { title: "Wind in your face", says: "A bit out on most days." };
+  return { title: "Umbrella inside out", says: "Well out on most days." };
 }

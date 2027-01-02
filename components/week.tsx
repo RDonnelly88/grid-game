@@ -62,7 +62,7 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
   return (
     <section
       id="call"
-      aria-label="Your call for tomorrow"
+      aria-label="Your guess for tomorrow"
       className="flex scroll-mt-16 flex-col gap-5 border-t border-edge pt-6"
     >
       <h2 className="display text-3xl">What’ll {weekday(tomorrow.date)} bring?</h2>
@@ -90,7 +90,7 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
       />
       <Lately days={days.slice(at - 29, at + 1)} call={call} />
       <Go className="w-full" onClick={() => onCall(call)}>
-        Lock it in, and on to {weekday(tomorrow.date)}
+        Lock it in and go to {weekday(tomorrow.date)}
       </Go>
     </section>
   );
@@ -99,9 +99,9 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
 function How() {
   return (
     <ol className="flex list-decimal flex-col gap-1 pl-5">
-      <li>See how the day went, and where the power came from.</li>
-      <li>Say how windy the next one will be, and the average price.</li>
-      <li>Find out how close you were, and why. Seven days makes a week.</li>
+      <li>Look at the day’s wind, prices and generation.</li>
+      <li>Guess the next day’s wind and average price.</li>
+      <li>See your score, then do the same for the rest of the week.</li>
     </ol>
   );
 }
@@ -112,8 +112,8 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
       <div>
         <h1 className="display text-4xl sm:text-5xl">Play a past week</h1>
         <p className="mt-2 text-lg">
-          Seven calls in a row, scored as you go. Every day in here really happened, some time in
-          the past year.
+          Guess seven days in a row, with a score after each one. They’re all real days from the
+          past year.
         </p>
       </div>
       <How />
@@ -166,7 +166,7 @@ function End({
   ];
   const [better, same] = [beat(all), level(all)];
   return (
-    <section aria-label="How the week went" className="flex flex-col gap-4">
+    <section aria-label="Your week’s results" className="flex flex-col gap-4">
       <div>
         <h1 className="display text-4xl">{e.title}</h1>
         <p className="mt-1 text-lg">{e.says}</p>
@@ -227,16 +227,16 @@ function End({
         <strong>
           {better} of the {all.length} days
         </strong>
-        {same > 0 && `, and level with it on ${same}`}. Going with the forecast and the last day’s
-        price every time would’ve got <strong>{easy}</strong>.
+        {same > 0 && `, and level with it on ${same}`}. Using the forecast and the day before’s
+        price every time would have scored <strong>{easy}</strong>.
       </p>
-      <Verdict tone="fair" title="For next time">
+      <Verdict tone="fair" title="Tips for next time">
         <p>
           {better < 4
-            ? "The forecast’s often too high, as it doesn’t know which turbines will be told to stop when the wires are full. The windier it is, the more you should knock off."
+            ? "The forecast is often too high, because it doesn’t allow for wind farms being turned down. Take more off on windier days."
             : price < 250
-              ? "For the price, start from today’s and move it by how the wind’s changing. Then look at the calendar, as Mondays are often dearer and Saturdays cheaper."
-              : "You’ve got the hang of this. Try a week when the price was all over the place, or call tomorrow for real."}
+              ? "For the price, start with the day before and adjust for the change in wind. Mondays are often more expensive, and Saturdays cheaper."
+              : "You did well on both. Try a week when prices moved a lot, or guess tomorrow."}
         </p>
       </Verdict>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -289,7 +289,7 @@ function Playing({
     <main ref={top} tabIndex={-1} className="outline-none">
       <div className="sticky top-0 z-20 bg-bar text-white">
         <div className="mx-auto flex min-h-12 max-w-[1080px] items-center justify-between gap-3 px-4">
-          <p className="font-semibold">{over ? "Week done" : `Night ${n + 1} of ${ROUNDS}`}</p>
+          <p className="font-semibold">{over ? "Week done" : `Day ${n + 1} of ${ROUNDS}`}</p>
           <p className="tabular-nums">
             <strong>
               <Counter value={total} />
@@ -302,7 +302,7 @@ function Playing({
               onClick={() => document.querySelector("#call")?.scrollIntoView()}
               className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3"
             >
-              Your call
+              Your guess
               <ArrowDown className="size-4" aria-hidden />
             </button>
           )}
@@ -350,7 +350,7 @@ function Playing({
         )}
         <DayCharts day={day} play={play} />
         <p className="text-[15px]">
-          There’s more about this day on{" "}
+          See more about this day on{" "}
           <Link
             href="/map"
             onClick={() => look({ span: "day", date: day.date })}
@@ -401,7 +401,7 @@ export function Week() {
       <main className="mx-auto max-w-[720px] px-4 py-16 text-center">
         <h1 className="display text-5xl">Play a past week</h1>
         <p role="status" className="mt-3">
-          {isError ? "The days wouldn’t load." : "Fetching a year of weather…"}
+          {isError ? "The days didn’t load." : "Loading the past year…"}
         </p>
         {isError && (
           <Go className="mt-4" onClick={() => void refetch()}>
@@ -449,8 +449,8 @@ export function Week() {
     <Front day={windy}>
       {asked && (
         <p role="status" className="mb-5 rounded-xl bg-fair-soft px-4 py-3">
-          <strong>That week can’t be played.</strong> It has to be over, and no more than a year
-          ago. Pick another and send that back.
+          <strong>That week can’t be played.</strong> It has to be a full week from the past year.
+          Pick another one below.
         </p>
       )}
       <Pick

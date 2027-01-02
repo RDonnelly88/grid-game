@@ -54,11 +54,11 @@ function BigDay({ day }: { day: Day }) {
   const { windOff, gasOn, total } = day.grid;
   return (
     <>
-      <h3 className="display text-xl">The biggest day for it: {dayName(day.date)}</h3>
+      <h3 className="display text-xl">The most balancing in a day: {dayName(day.date)}</h3>
       <Figures
         all={[
-          { name: "Wind off", is: num(windOff), more: "GWh" },
-          { name: "Gas on", is: num(gasOn), more: "GWh" },
+          { name: "Wind turned down", is: num(windOff), more: "GWh" },
+          { name: "Gas turned up", is: num(gasOn), more: "GWh" },
           { name: "Cost", is: money(total * 1e6), more: "for the day" },
         ]}
       />
@@ -75,10 +75,10 @@ function BigDay({ day }: { day: Day }) {
       <p>
         {on && stations && (
           <>
-            <strong>{side("north", stations.all, on.all, "wind", "down")}</strong> of the wind that
-            was told to stop was further north than Newcastle.{" "}
-            <strong>{side("south", stations.all, on.all, "gas", "up")}</strong> of the gas that was
-            asked for was further south.{" "}
+            <strong>{side("north", stations.all, on.all, "wind", "down")}</strong> of the wind
+            turned down was north of Newcastle.{" "}
+            <strong>{side("south", stations.all, on.all, "gas", "up")}</strong> of the gas turned up
+            was further south.{" "}
           </>
         )}
         <Link
@@ -94,9 +94,9 @@ function BigDay({ day }: { day: Day }) {
 }
 
 const HOWS = {
-  falls: "Falls with price",
-  high: "Stays high",
-  low: "Stays low",
+  falls: "Slopes down",
+  high: "Flat and high",
+  low: "Flat and low",
 } as const;
 type How = keyof typeof HOWS;
 
@@ -136,9 +136,7 @@ function Patterns({
       />
       {one && said ? (
         <>
-          <h3 className="display text-xl">
-            {one.s.name}, and {num(like.length - 1)} more like it
-          </h3>
+          <h3 className="display text-xl">{one.s.name}</h3>
           {year ? (
             <StopsChart
               key={one.s.id}
@@ -152,18 +150,20 @@ function Patterns({
             <div className="min-h-[258px] rounded-xl bg-soft" />
           )}
           <p>
-            <Rich>{`${said.says} ${said.fits}`}</Rich>
+            <Rich>{`${said.says} ${said.fits}`}</Rich>{" "}
+            {like.length > 1 &&
+              `${num(like.length - 1)} other wind ${like.length === 2 ? "farm follows" : "farms follow"} the same pattern.`}
           </p>
         </>
       ) : (
-        <p>None of them went like that over the past year.</p>
+        <p>No wind farm followed this pattern over the past year.</p>
       )}
       <p className="text-[15px] text-muted">
-        {num(found.length)} wind farms were told to stop often enough to see a pattern.
+        {num(found.length)} wind farms were turned down often enough to show a pattern.{" "}
         {held > 0 &&
-          ` ${held === falls.length ? `All ${num(held)}` : `${num(held)} of the ${num(falls.length)}`} whose price falls are down in the government’s lists as having a Contract for Difference.`}{" "}
-        For the rest we’re going by the numbers, and haven’t seen anybody’s paperwork. Every wind
-        farm’s own is on its card on the map.
+          ` ${held === falls.length ? `All ${num(held)}` : `${num(held)} of the ${num(falls.length)}`} that slope down are on the government’s lists of Contracts for Difference.`}{" "}
+        For the others, the scheme is our guess from the prices, as we haven’t seen their contracts.
+        Each wind farm’s chart is on its card on the map.
       </p>
     </div>
   );
@@ -217,19 +217,18 @@ function Balancing({ days }: { days: Day[] }) {
   return (
     <>
       <Part
-        title="Stop there, start here"
+        title="The balancing mechanism"
         says={
           <>
             <p>
-              Power has to be generated the moment it’s used, and it has to fit down the wires. An
-              hour before each half hour, everybody’s plans are fixed. From then on it’s up to the
-              National Energy System Operator to make it work, by paying people to change their
-              plans. That’s the <strong>balancing mechanism</strong>.
+              Supply has to match demand at every moment, and power lines can only carry so much.
+              Every company’s plans are fixed an hour ahead. After that, the National Energy System
+              Operator (NESO) pays stations to generate more or less than they planned. This is the{" "}
+              <strong>balancing mechanism</strong>.
             </p>
             <p>
-              On a windy day there’s more power in Scotland than the wires south can carry. So wind
-              farms up there are told to stop, and gas plants nearer the cities are asked to start.
-              Nobody’s using any less: it’s the same power, from somewhere else.
+              On windy days Scotland often generates more than the lines to England can carry. NESO
+              turns down wind farms there and turns up gas plants further south to replace them.
             </p>
           </>
         }
@@ -237,12 +236,12 @@ function Balancing({ days }: { days: Day[] }) {
         <BigDay day={big} />
       </Part>
       <Part
-        title="Everybody names their own price"
+        title="Each station sets its own price"
         says={
           <p>
-            There isn’t one balancing price. Each station says what it wants to generate more,
-            called an <strong>offer</strong>, and to generate less, called a <strong>bid</strong>.
-            If it’s picked, that’s what it gets.
+            There is no single balancing price. Each station submits an <strong>offer</strong>, its
+            price to generate more, and a <strong>bid</strong>, its price to generate less. If NESO
+            accepts one, that’s the price the station gets.
           </p>
         }
       >
@@ -253,12 +252,12 @@ function Balancing({ days }: { days: Day[] }) {
         )}
       </Part>
       <Part
-        title="Why some cost more to stop than others"
+        title="Why wind farms charge different amounts"
         says={
           <p>
-            A wind farm’s sold its power already, and keeps the money. What it loses by stopping is
-            any support payment on top, so what it asks for gives away what sort it’s on. Each dot’s
-            a day.
+            A wind farm keeps the money for power it has already sold, even if it’s turned down.
+            What it loses is any support payment for generating, so its price depends on which
+            scheme it’s on. These are examples of the three main patterns.
           </p>
         }
       >
@@ -269,35 +268,34 @@ function Balancing({ days }: { days: Day[] }) {
         )}
       </Part>
       <Part
-        title="What it came to"
+        title="What balancing costs"
         says={
           <p>
-            Most of the money doesn’t go to wind farms for stopping. It goes to gas plants for
-            generating more. Some of that’s in place of the wind, and some’s for everything else
-            that doesn’t go to plan.
+            Most of the money goes to gas plants for turning up. Some of that replaces wind that was
+            turned down, and some covers other changes on the day.
           </p>
         }
       >
         <MonthsChart days={days} />
         <p>
-          The operator’s own sums put all its balancing at <strong>£3.1bn</strong> in the year to
-          March 2026, and about <strong>£2bn</strong> of that was down to full wires. That’s a
-          different twelve months, and it counts help that’s paid for in other ways too.
+          NESO puts its balancing costs at <strong>£3.1bn</strong> for the year to March 2026, with
+          about <strong>£2bn</strong> of that caused by full power lines. Its figure covers
+          different months, and includes services bought outside the balancing mechanism.
         </p>
       </Part>
       <Part
-        title="If you didn’t do what you said"
+        title="The system price"
         says={
           <>
             <p>
-              A supplier that bought 100 MWh, and whose customers used 105, still has to pay for the
-              other 5. It pays the <strong>system price</strong>, which comes from what the operator
-              had to pay to fill the gap. There’s one for the whole country, each half hour.
+              If a supplier buys 100 MWh and its customers use 105, it has to pay for the other 5.
+              It pays the <strong>system price</strong>, which is based on what NESO paid to cover
+              the shortfall. There is one system price for the whole country each half hour.
             </p>
             <p>
-              {num(near)}% of the time it was within £{CLOSE} of the market price. But it got up to{" "}
-              <strong>{pounds(top)}</strong> at {clock(wild.system.indexOf(top))} on{" "}
-              {dayName(wild.date)}, which is why everybody tries so hard to get it right.
+              It was within £{CLOSE} of the market price {num(near)}% of the time. The highest it
+              got was <strong>{pounds(top)}</strong>, at {clock(wild.system.indexOf(top))} on{" "}
+              {dayName(wild.date)}.
             </p>
           </>
         }
@@ -305,8 +303,8 @@ function Balancing({ days }: { days: Day[] }) {
         <OutOfBalance day={wild} />
       </Part>
       <Next
-        title="See who’s being told to stop"
-        says="Every big power station, right now or on any day of the past year."
+        title="See it on the map"
+        says="Which stations were turned up or down, today or on any day of the past year."
         href="/map"
         go="Open the map"
       />
@@ -316,18 +314,18 @@ function Balancing({ days }: { days: Day[] }) {
           {
             href: "https://www.neso.energy/news/balancing-act-part-2-outturn",
             name: "The National Energy System Operator",
-            what: "for what balancing cost it in all, and why",
+            what: "for its total balancing costs",
           },
           {
             href: "https://www.ofgem.gov.uk/publications/compliance-dorenell-windfarm-limited-tclc",
             name: "Ofgem",
-            what: "for what a wind farm with a Contract for Difference loses when it’s told to stop",
+            what: "for what a wind farm with a Contract for Difference loses when it’s turned down",
           },
           BANDS,
           ...HOLDERS.map(({ year: given, href }) => ({
             href,
             name: `The government’s ${given} list`,
-            what: "for who was given a Contract for Difference",
+            what: "for who has a Contract for Difference",
           })),
         ]}
       />
@@ -338,8 +336,8 @@ function Balancing({ days }: { days: Day[] }) {
 /** What the balancing mechanism's for, who it pays and how much. */
 export const BalancingPage = () => (
   <WhyFrame
-    title="How the grid’s kept in balance"
-    help="Who’s told to stop, who’s asked to start, and what everybody’s paid for it."
+    title="How the grid is balanced"
+    help="Which power stations get turned up or down, and what they’re paid."
   >
     {(days) => <Balancing days={days} />}
   </WhyFrame>

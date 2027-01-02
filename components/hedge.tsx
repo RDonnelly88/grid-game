@@ -47,30 +47,30 @@ export function HedgeChart({ days }: { days: Day[] }) {
       <p aria-live="polite" className="min-h-[4.5rem] sm:min-h-[3rem]">
         {on ? (
           <>
-            <strong>{monthName(on.month)}</strong> cost it <strong>{pounds(on.paid)}</strong> a MWh,
-            with power going for {pounds(on.market)} on the day.
+            In <strong>{monthName(on.month)}</strong> it paid <strong>{pounds(on.paid)}</strong> a
+            MWh. The market price was {pounds(on.market)}.
           </>
         ) : early ? (
           <>
-            {named}, the dearest month, cost it <strong>{pounds(Math.max(...paid))}</strong> a MWh
-            and not {pounds(worst)}. But {cheap}, the cheapest, cost it{" "}
-            <strong>{pounds(Math.min(...paid))}</strong> and not {pounds(best)}.
+            In {named}, the most expensive month, it paid{" "}
+            <strong>{pounds(Math.max(...paid))}</strong> a MWh instead of {pounds(worst)}. In{" "}
+            {cheap}, the cheapest, it paid <strong>{pounds(Math.min(...paid))}</strong> instead of{" "}
+            {pounds(best)}.
           </>
         ) : (
           <>
-            It’s at the market’s mercy: anything from <strong>{pounds(best)}</strong> a MWh in{" "}
-            {cheap} to <strong>{pounds(worst)}</strong> in {named}.
+            With nothing bought early, it paid the market price: from{" "}
+            <strong>{pounds(best)}</strong> a MWh in {cheap} to <strong>{pounds(worst)}</strong> in{" "}
+            {named}.
           </>
         )}
       </p>
       <figure>
         <figcaption className="mb-1 text-[15px]">
-          <span className="font-bold">What it paid, £ a MWh</span>
+          <span className="font-bold">Price paid, £ a MWh</span>
           <span className="flex flex-wrap gap-x-4">
             <Line className="h-3.5 rounded-[4px] bg-chart">With {early}% bought early</Line>
-            <Line className="border-t-2 border-dashed border-text">
-              If it had all been on the day
-            </Line>
+            <Line className="border-t-2 border-dashed border-text">Market price</Line>
           </span>
         </figcaption>
         <Frame
@@ -123,9 +123,9 @@ export function HedgeChart({ days }: { days: Day[] }) {
           )}
         </Frame>
         <p className="mt-2 text-sm text-muted">
-          Every supplier keeps its own deals to itself, so this pretends it had agreed on{" "}
-          {pounds(agreed)}, which is what the year turned out to average. Really it would have been
-          more or less than that, and that’s the gamble. It counts every month as using the same.
+          This is a made-up example. Real deals are private, so it assumes the early power cost{" "}
+          {pounds(agreed)}, the average market price over the year, and that every month used the
+          same amount.
         </p>
       </figure>
     </div>

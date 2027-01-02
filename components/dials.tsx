@@ -111,10 +111,9 @@ export function Dials({
         marks={price}
       />
       <p className="text-[15px] text-muted">
-        {FULL} points for each. You lose one for every {LOSE.gwh} GWh you’re out, and one for every{" "}
-        {pounds(LOSE.pounds)}. The price is for a MWh, averaged over the day. {pounds(call.price)}{" "}
-        of those is {num(call.price / 10, 1)}p for each unit on a bill, before the wires and
-        everything else on it.
+        {FULL} points each for wind and price. You lose a point for every {LOSE.gwh} GWh or{" "}
+        {pounds(LOSE.pounds)} you’re out. {pounds(call.price)} a MWh is {num(call.price / 10, 1)}p a
+        unit, before the network and other costs on a bill.
       </p>
     </>
   );

@@ -12,33 +12,33 @@ import type { Day } from "@/lib/day";
 const STEPS = [
   {
     when: "Years ahead",
-    title: "Private deals",
-    what: "Suppliers buy, and generators sell, months or years before. It fixes the price, so neither of them gets a shock. Nobody has to say what they paid.",
+    title: "Forward contracts",
+    what: "Generators and suppliers agree a price months or years in advance. These deals are private.",
   },
   {
     when: "The day before",
-    title: "An auction",
-    what: "Two exchanges, Nord Pool and EPEX SPOT, auction off the next day. By now there’s a good forecast for the wind. Everyone who gets in gets the same price, which is what the last one needed asked for.",
+    title: "Day-ahead auction",
+    what: "Two exchanges, Nord Pool and EPEX SPOT, hold auctions for the next day’s power. Everyone whose offer is accepted gets the same price, set by the last one needed.",
   },
   {
     when: "On the day",
-    title: "Last-minute swaps",
-    what: "The wind picks up, or something breaks, so they keep on trading. What those deals averaged is the market price on this site, and it’s the one you’re guessing.",
+    title: "Intraday trading",
+    what: "Companies keep trading as forecasts change and plants break down. The average price of these trades is the market price on this site, and the one you guess in the game.",
   },
   {
     when: "An hour before",
-    title: "The gate closes",
-    what: "Plans are fixed. Everybody’s told the National Energy System Operator what they’re going to generate or use. A bit of trading carries on after that, but it’s too late to change what you’ve said.",
+    title: "Gate closure",
+    what: "The deadline for telling the National Energy System Operator (NESO) what you plan to generate or use. Some trading carries on after this, but plans can’t be changed.",
   },
   {
     when: "The half hour",
     title: "Balancing",
-    what: "It won’t add up exactly, and the wires might not carry it all. So the operator pays some to change their plans.",
+    what: "NESO pays some stations to change their plans, so that supply matches demand and the power lines aren’t overloaded.",
   },
   {
     when: "Afterwards",
-    title: "Settling up",
-    what: "Elexon checks what everybody generated or used against what they’d sold or bought. Anybody who’s out pays, or gets, the system price for the difference.",
+    title: "Settlement",
+    what: "Elexon compares what each company generated or used with what it had sold or bought. Any difference is charged or paid at the system price.",
   },
 ];
 
@@ -71,19 +71,15 @@ const Timeline = () => (
 const OTHERS = [
   {
     name: "Renewables Obligation",
-    what: "What wind farms went on before there were CfDs. They get certificates for what they generate, worth about £69 each this year, on top of whatever the power sells for. It’s about one a MWh on land, and nearer two at sea. It closed to new ones in March 2017, and the last of it runs out in 2037.",
+    what: "The support scheme before CfDs. Wind farms get certificates for what they generate, worth about £69 each this year, on top of the market price. Onshore farms get about one per MWh, and offshore farms nearer two. It closed to new projects in March 2017 and ends in 2037.",
   },
   {
     name: "Power purchase agreement",
-    what: "A long private contract with the one buyer, which could be a supplier or any big company that wants the power. The price is between the two of them.",
+    what: "A long-term private contract to sell to one buyer, usually a supplier or a large company, at an agreed price.",
   },
   {
     name: "Capacity Market",
-    what: "Paid for being there when it’s needed, whether or not it’s called on. The last auction, for the year from October 2029, came out at £27 for every kW it can give.",
-  },
-  {
-    name: "Balancing",
-    what: "Paid by the grid to change plans at the last minute, at a price each station names for itself.",
+    what: "Payment for being available when demand is high, whether or not the station has to run. The last auction, for the year from October 2029, cleared at £27 per kW.",
   },
 ];
 
@@ -91,93 +87,92 @@ function Market({ days }: { days: Day[] }) {
   return (
     <>
       <Part
-        title="Sold again and again"
+        title="When power is traded"
         says={
           <p>
-            You can’t see a MWh, and it’s used the moment it’s generated. But it can change hands
-            plenty of times before that. It’s all sold for a particular time, down to the half hour.
+            Power is sold for a particular half hour, and the same MWh can be traded several times
+            before it’s generated.
           </p>
         }
       >
         <Timeline />
       </Part>
       <Part
-        title="Why buy early?"
+        title="Hedging"
         says={
           <>
             <p>
-              A supplier’s promised its customers a price, and then has to go and get the power. If
-              it waited for the day, one cold, still week could cost it a fortune. So it buys most
-              of it long before. That’s called <strong>hedging</strong>.
+              Suppliers agree prices with their customers in advance, so a jump in the market price
+              could cost them a lot of money. To avoid that, they buy most of their power early.
+              This is called <strong>hedging</strong>.
             </p>
-            <p>Move the slider, and see what the past year would have cost it.</p>
+            <p>Move the slider to see what a supplier would have paid over the past year.</p>
           </>
         }
       >
         <HedgeChart days={days} />
       </Part>
       <Part
-        title="A price that’s promised"
+        title="Contracts for Difference"
         says={
           <>
             <p>
-              A wind farm costs a fortune to build and next to nothing to run, and it’s paid
-              whatever power’s going for when it happens to blow. That’s a hard thing to borrow
-              money against.
+              A wind farm costs a lot to build and very little to run, and its income depends on the
+              market price. That makes it hard to borrow the money to build one.
             </p>
             <p>
-              So new ones bid in an auction for a <strong>Contract for Difference</strong>, or CfD.
-              It settles one price for 15 years, or 20 in the newest ones, which goes up with
-              inflation. When power sells for less than that, the farm’s topped up to it. When it
-              sells for more, the farm pays the extra back.
+              To fix this, the government auctions <strong>Contracts for Difference</strong> (CfDs).
+              A CfD sets a <strong>strike price</strong> for 15 years, or 20 in the newest
+              contracts, and it rises with inflation. When the market price is below the strike
+              price, the wind farm gets a top-up to make up the difference. When it’s above, the
+              wind farm pays the difference back.
             </p>
           </>
         }
       >
         <ContractChart days={days} />
         <p>
-          It’s only on what’s generated, and the newest ones get nothing while the price is under
-          £0. That changes what a farm asks for{" "}
+          A CfD only pays for power that’s generated, and that affects what a wind farm charges to
+          turn down.{" "}
           <Link href="/why/balancing" className="font-semibold underline underline-offset-2">
-            when it’s told to stop
+            See how
           </Link>
-          .
         </p>
       </Part>
       <Part
-        title="What else they’re paid"
+        title="Other income"
         says={
           <p>
-            What a station sells its power for isn’t all it gets. None of this is in what the map
-            says they earned.
+            Stations can be paid in other ways too. None of these are included in the income shown
+            on the map.
           </p>
         }
       >
         <Terms all={OTHERS} />
       </Part>
       <Next
-        title="What if it doesn’t add up?"
-        says="Then somebody’s told to stop, and somebody else is asked to start."
+        title="Balancing the grid"
+        says="What happens when supply and demand don’t match."
         href="/why/balancing"
         go="How balancing works"
       />
       <Sources
         all={[
-          { ...GUIDE, what: "for how it’s traded, and what each contract does" },
+          { ...GUIDE, what: "for how trading and contracts work" },
           {
             href: "https://www.elexon.co.uk/bsc/glossary/gate-closure/",
             name: "Elexon",
-            what: "for when the gate closes",
+            what: "for when gate closure is",
           },
           {
             href: "https://www.nordpoolgroup.com/4a65f2/globalassets/download-center/rules-and-regulations/product-specifications_gb-market_valid-from-14.9.2021.pdf",
             name: "Nord Pool",
-            what: "for how late they can go on trading",
+            what: "for how late trading can carry on",
           },
           {
             href: "https://www.gov.uk/government/publications/contracts-for-difference-cfd-allocation-round-7-results/contracts-for-difference-allocation-round-7-results-accessible-webpage",
             name: "The government’s results for the seventh CfD auction",
-            what: "for what the newest contracts were given at",
+            what: "for the latest strike prices",
           },
           {
             href: "https://en.wikipedia.org/wiki/Contracts_for_Difference_(UK_energy)",
@@ -187,12 +182,12 @@ function Market({ days }: { days: Day[] }) {
           {
             href: "https://modoenergy.com/research/en/gb-cfd-negative-price-wind-solar",
             name: "Modo Energy",
-            what: "for what happens to them when the price goes under £0",
+            what: "for what happens to CfDs when prices are negative",
           },
           {
             href: "https://www.ofgem.gov.uk/data/renewables-obligation-buy-out-price-and-mutualisation-threshold-and-ceilings-2026-2027",
             name: "Ofgem",
-            what: "for what a certificate’s worth, April 2026 to March 2027",
+            what: "for the value of a certificate, April 2026 to March 2027",
           },
           BANDS,
           {
@@ -209,8 +204,8 @@ function Market({ days }: { days: Day[] }) {
 /** How power's traded, and what the contracts are for. */
 export const MarketPage = () => (
   <WhyFrame
-    title="How power’s bought and sold"
-    help="Who buys it, when, and why hardly anybody waits for the price on the day."
+    title="How power is bought and sold"
+    help="When it’s traded, and how hedging and contracts fix the price."
   >
     {(days) => <Market days={days} />}
   </WhyFrame>

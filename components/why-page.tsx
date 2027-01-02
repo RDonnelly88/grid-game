@@ -34,82 +34,76 @@ function Reasons({ days }: { days: Day[] }) {
   return (
     <>
       <Part
-        title="The last one in sets the price"
+        title="How the price is set"
         says={
           <p>
-            Every half hour, the cheapest power goes first. Wind and sun have no fuel to buy, so
-            they’re at the front of the queue. In the big auction the day before, everybody gets the
-            price of the last one that’s needed, and that’s often gas. The more it blows, the less
-            gas there is at the back.
+            Power stations are used in order of cost, cheapest first. Wind and solar have no fuel to
+            pay for, so they go first. In the day-ahead auction, the last station needed sets the
+            price for everyone, and that is often a gas plant. On a windy day fewer gas plants are
+            needed, so the price falls.
           </p>
         }
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
-          <Postcard day={windiest} name="The windiest day" />
-          <Postcard day={calmest} name="The calmest day" />
+          <Postcard day={windiest} name="Windiest day" />
+          <Postcard day={calmest} name="Calmest day" />
         </div>
-        <p className="text-sm text-muted">£ a MWh, averaged over the day.</p>
+        <p className="text-sm text-muted">Average price over the day, £ a MWh.</p>
       </Part>
       <Part
-        title="More wind or sun, cheaper power"
+        title="Price against wind and solar"
         says={
           <p>
-            Every half hour of the past year, by how much of the power was wind or sun, and what it
-            cost on average. Tap a bar for more.
+            Every half hour of the past year, grouped by how much of Britain’s power came from wind
+            or solar, with the average price for each group. Tap a bar for details.
           </p>
         }
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8 sm:grid-cols-2 sm:gap-12">
-          <Bands
-            all={wind}
-            most={most}
-            what="wind"
-            title="Wind"
-            note="£ a MWh. It can blow at any time of day, and any time of year."
-          />
+          <Bands all={wind} most={most} what="wind" title="Wind" note="Average price, £ a MWh" />
           <Bands
             all={solar}
             most={most}
             what="solar"
-            title="Sun"
-            note="£ a MWh, while the sun’s up. Winter’s dearer and darker, so some of this is the time of year."
+            title="Solar"
+            note="Average price, £ a MWh, in daylight hours. Prices are higher in winter, when there is less sun, so part of this is the season."
           />
         </div>
       </Part>
       <Part
-        title="How often is it there?"
+        title="Duration curves"
         says={
           <p>
-            Line up every half hour of the year, from the one with the most wind to the one with the
-            least, and you get a <strong>duration curve</strong>. A flat one’s always there. A steep
-            one comes and goes. The colour under it is what power cost at the time.
+            This sorts every half hour of the year from the highest output to the lowest. A flat
+            curve means steady output, and a steep one means it varies a lot. The colours show what
+            power cost in those half hours.
           </p>
         }
       >
         <DurationCurves days={days} />
       </Part>
       <Part
-        title="The duck"
+        title="The duck curve"
         says={
           <p>
-            The sun’s best around lunchtime, and it’s on its way down just as everybody gets home
-            and puts the tea on. Take it off what’s being used and the line that’s left sags in the
-            middle and shoots up at the end. Somebody thought it looked like a duck, and it’s been
-            the <strong>duck curve</strong> ever since.
+            Solar peaks around midday and drops off as people get home and demand rises. Take solar
+            away from total demand and the line that’s left dips in the middle of the day, then
+            climbs steeply in the evening. It’s called the <strong>duck curve</strong> because of
+            its shape.
           </p>
         }
       >
         <DuckCurve all={ducks(days)} />
         <p>
-          That’s what batteries are for. They fill up in the belly, when it’s cheap, and empty in
-          the neck, when it isn’t.
+          Batteries make their money from this. They charge in the middle of the day, when power is
+          cheap, and discharge in the evening peak.
         </p>
       </Part>
       <Next
-        title="So who’s buying it?"
-        says="Most power’s sold long before anybody knows how windy it’ll be."
+        title="How power is traded"
+        says="Most of it is sold well before the day it’s generated."
         href="/why/market"
-        go="How the market works"
+        go="Read about the market"
       />
     </>
   );
@@ -119,7 +113,7 @@ function Reasons({ days }: { days: Day[] }) {
 export const WhyPage = () => (
   <WhyFrame
     title="Why prices move"
-    help="What the wind and the sun do to the price, and why it’s dearest in the evening."
+    help="How wind and solar change the price, and why evenings cost the most."
   >
     {(days) => <Reasons days={days} />}
   </WhyFrame>

@@ -9,7 +9,7 @@ import { INK } from "@/lib/seen";
 import { KIND_NAMES, type Station, type StationKind } from "@/lib/station";
 import { energy, num, pounds } from "@/lib/units";
 
-const WAYS = { less: "To generate less", more: "To generate more" } as const;
+const WAYS = { less: "Turning down", more: "Turning up" } as const;
 type Way = keyof typeof WAYS;
 /** The order they go down the chart in */
 const KINDS = ["wind", "solar", "gas", "battery", "pumped", "hydro", "biomass"] as const;
@@ -67,24 +67,24 @@ export function AskingChart({ stations }: { stations: Station[] }) {
       />
       <figure ref={ref}>
         <figcaption className="text-[15px]">
-          <span className="font-bold">What each station averaged over the year, £ a MWh</span>
+          <span className="font-bold">Average for each station over the year, £ a MWh</span>
           <span aria-live="polite" className="block min-h-[3rem]">
             {on
-              ? `${on.s.name}: ${on.price < 0 ? "paid" : "was paid"} ${pounds(Math.abs(on.price))} a MWh to generate ${energy(on.gwh)} ${less ? "less" : "more"}.`
-              : "Each circle’s a station, and the bigger it is the more it was asked. Tap one to see which."}
+              ? `${on.s.name}: ${on.price < 0 ? "paid" : "was paid"} ${pounds(Math.abs(on.price))} a MWh to turn ${less ? "down" : "up"} by ${energy(on.gwh)}.`
+              : `Each circle is a station. Bigger ones were turned ${less ? "down" : "up"} more. Tap one for details.`}
           </span>
         </figcaption>
         {less && (
           <p aria-hidden className="flex justify-between text-sm font-semibold text-muted">
             <span>← It pays</span>
-            <span>It’s paid →</span>
+            <span>Station is paid →</span>
           </p>
         )}
         <svg
           width={width}
           height={height}
           role="img"
-          aria-label={`What stations got a MWh to generate ${less ? "less" : "more"}. ${kinds.map((k) => `${KIND_NAMES[k]} averaged ${pounds(typical(k).price)}`).join(". ")}.`}
+          aria-label={`What stations were paid a MWh to turn ${less ? "down" : "up"}. ${kinds.map((k) => `${KIND_NAMES[k]} averaged ${pounds(typical(k).price)}`).join(". ")}.`}
           className="block touch-pan-y select-none"
           onPointerDown={point}
           onPointerMove={(e) => e.pointerType === "mouse" && point(e)}
@@ -154,12 +154,12 @@ export function AskingChart({ stations }: { stations: Station[] }) {
       </figure>
       <p>
         {less
-          ? "Gas saves on fuel by stopping, so it pays to be told to. Batteries and pumped hydro get to fill up cheap. Wind has no fuel to save, and can miss out on support payments, so it’s mostly paid."
-          : "To generate more, a gas plant has to buy the gas, and some of them have to start up from cold. So it costs a good bit over the market price."}
+          ? "Gas plants save fuel when they turn down, so they pay NESO. Batteries and pumped hydro usually pay too, as it gets them cheap power to charge with. Wind farms have no fuel to save and can lose support payments, so most of them are paid."
+          : "Turning up usually costs more than the market price. A gas plant has to buy the gas, and may have to start from cold."}
       </p>
       <p className="text-sm text-muted">
-        Only the ones that were asked for {num(ENOUGH)} GWh or more.
-        {!less && " Any dearer than £450 are drawn at the edge."}
+        Only stations turned {less ? "down" : "up"} by {num(ENOUGH)} GWh or more are shown.{" "}
+        {!less && " Prices above £450 are drawn at the edge."}
       </p>
     </div>
   );

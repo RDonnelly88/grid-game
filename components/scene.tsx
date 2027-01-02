@@ -520,7 +520,7 @@ export function Scene({ day, at, className }: Shown) {
 
 /** Which way it's going, for the two that can go either. */
 const WAYS = {
-  battery: { filling: "filling", emptying: "emptying", resting: "resting" },
+  battery: { filling: "charging", emptying: "discharging", resting: "idle" },
   abroad: { in: "in", out: "out", still: "still" },
 } as const;
 
@@ -538,9 +538,7 @@ export function Levels({ day, at, className }: Shown) {
               {num(Math.abs(n), unit === "GW" ? 1 : 0)}
             </span>
             <span className="sr-only">{unit}</span>
-            <span className="block text-[13px] sm:text-[15px]">
-              {who === "abroad" ? "Abroad" : MADE_NAMES[who]}
-            </span>
+            <span className="block text-[13px] sm:text-[15px]">{MADE_NAMES[who]}</span>
             {at !== null && (who === "battery" || who === "abroad") && (
               <span className="block text-[13px] text-muted">{way[who]}</span>
             )}
