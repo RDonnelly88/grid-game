@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { SITE } from "../lib/site";
 
-test("every page has a title, a description and a picture for when it’s shared", async ({
+test("every page can be found, and has a title, a description and a picture for when it’s shared", async ({
   request,
 }) => {
   const map = await (await request.get("/sitemap.xml")).text();
@@ -10,6 +10,7 @@ test("every page has a title, a description and a picture for when it’s shared
   expect(pages).toContain("/");
   for (const path of pages) {
     const html = await (await request.get(path)).text();
+    expect(html, path).not.toContain("noindex");
     for (const tag of ["og:title", "og:description"]) {
       expect(html, `${path} ${tag}`).toContain(`property="${tag}"`);
     }

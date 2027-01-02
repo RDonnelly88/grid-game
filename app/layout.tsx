@@ -24,8 +24,6 @@ export const metadata: Metadata = {
   description: ABOUT,
   openGraph: { siteName: NAME, type: "website" },
   twitter: { card: "summary_large_image" },
-  // Not ready to be found yet
-  robots: { index: false },
 };
 
 export const viewport: Viewport = { themeColor: "#093c43" };
