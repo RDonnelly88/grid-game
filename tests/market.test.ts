@@ -40,6 +40,13 @@ describe("a Contract for Difference", () => {
     expect(up).toBeGreaterThanOrEqual(0);
     expect(back).toBeGreaterThanOrEqual(0);
   });
+
+  it("says how much of the shortfall came from the hours under £0", () => {
+    const { market, up, back, under } = withContract(days, 91);
+    expect(91 - (market + up - back)).toBeCloseTo(under.part * (91 - under.price));
+    const halves = days.flatMap((d) => d.price).filter((p) => p < 0);
+    expect(under.hours).toBe(halves.length / 2);
+  });
 });
 
 it("counts everything balancing came to in a month", () => {

@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui";
 import { Figures } from "@/components/why-frame";
 import { average, dayName, even, type Day } from "@/lib/day";
 import { withContract } from "@/lib/market";
-import { pounds } from "@/lib/units";
+import { num, pounds, toThePenny } from "@/lib/units";
 
 /** £ a MWh, in 2024 money: about what each kind was given in the last auction. The last two are wind */
 const LAST = [
@@ -18,14 +18,18 @@ const LAST = [
 const [LEAST, MOST] = [40, 160];
 
 /** What a contract at one price would have done for a wind farm over the past year. */
+const pence = (n: number) => Math.round(n * 100) / 100;
+
 export function ContractChart({ days }: { days: Day[] }) {
   const [agreed, setAgreed] = useState(91);
   const [at, setAt] = useState<number | null>(null);
   const slider = useId();
   const clip = useId();
   const price = even(days.map(average));
-  const { market, up, back } = withContract(days, agreed);
+  const { market, up, back, under } = withContract(days, agreed);
   const all = up - back;
+  const ended = market + all;
+  const short = agreed - ended;
   const top = Math.max(...price, MOST);
   const on = at === null ? null : price[at];
   const gap = on === null ? 0 : agreed - on;
@@ -34,7 +38,7 @@ export function ContractChart({ days }: { days: Day[] }) {
       <div>
         <p className="flex items-baseline justify-between gap-3">
           <label htmlFor={slider} className="font-bold">
-            Agreed price
+            Strike price{" "}
           </label>
           <output htmlFor={slider} className="display text-2xl tabular-nums">
             {pounds(agreed)}
@@ -49,7 +53,7 @@ export function ContractChart({ days }: { days: Day[] }) {
           onChange={(e) => setAgreed(Number(e.target.value))}
           className="w-full"
         />
-        <p className="text-[15px] text-muted">What the last auction came out at:</p>
+        <p className="text-[15px] text-muted">Results of the latest auction:</p>
         <p className="flex flex-wrap gap-x-4 text-[15px]">
           {LAST.map((l) => (
             <button
@@ -65,27 +69,40 @@ export function ContractChart({ days }: { days: Day[] }) {
       </div>
       <Figures
         all={[
-          { name: "Sold for", is: pounds(market), more: "a MWh, on average" },
+          { name: "Sold for", is: toThePenny(market), more: "a MWh on average" },
           {
             name: all < 0 ? "Paid back" : "Topped up",
-            is: pounds(Math.abs(all)),
-            more: "a MWh, all in",
+            // From the other two as they're shown, so the three of them add up
+            is: toThePenny(Math.abs(pence(ended) - pence(market))),
+            more: "a MWh",
           },
-          { name: "Ended up with", is: pounds(market + all), more: "a MWh" },
+          { name: "Ended up with", is: toThePenny(ended), more: "a MWh" },
         ]}
       />
+      {short >= 0.005 && (
+        <p>
+          <strong>
+            Why that’s {toThePenny(short)} less than {pounds(agreed)}:
+          </strong>{" "}
+          the market price was below £0 for {num(under.hours)} hours of the year, and the newest
+          CfDs pay no top-up in those hours. A wind farm that kept running got about{" "}
+          {pounds(under.price)} a MWh then instead of {pounds(agreed)}, on {num(under.part * 100)}%
+          of its power. One that switched off for those hours would have averaged the full{" "}
+          {pounds(agreed)}.
+        </p>
+      )}
       <figure>
         <figcaption className="mb-1 text-[15px]">
-          <span className="font-bold">Market price, £ a MWh, averaged over a week</span>
+          <span className="font-bold">Market price, £ a MWh, weekly average</span>
           <span className="flex flex-wrap gap-x-4">
             <Line className="h-3.5 rounded-[4px] bg-[var(--map-lowish)]">Topped up</Line>
             <Line className="h-3.5 rounded-[4px] bg-[var(--map-highish)]">Pays it back</Line>
-            <Line className="border-t-2 border-dashed border-text">Agreed price</Line>
+            <Line className="border-t-2 border-dashed border-text">Strike price</Line>
           </span>
           <span aria-live="polite" className="block min-h-[3rem] sm:min-h-[1.5rem]">
             {at !== null && on !== null
-              ? `${dayName(days[at].date)}: power’s at ${pounds(on)}, so it ${gap >= 0 ? "gets" : "pays back"} ${pounds(Math.abs(gap))}.`
-              : "Drag along it to see any day."}
+              ? `${dayName(days[at].date)}: the price is ${pounds(on)}, so it ${gap >= 0 ? "gets a top-up of" : "pays back"} ${pounds(Math.abs(gap))}.`
+              : "Drag along the chart to see any day."}
           </span>
         </figcaption>
         <Frame
@@ -97,7 +114,7 @@ export function ContractChart({ days }: { days: Day[] }) {
           filled={days.length}
           at={at}
           onAt={setAt}
-          label={`The market price over the year against an agreed price of ${pounds(agreed)} a MWh. A wind farm would have been topped up ${pounds(up)} a MWh when it was under, and paid back ${pounds(back)} when it was over.`}
+          label={`The market price over the year against a strike price of ${pounds(agreed)} a MWh. A wind farm would have been topped up ${pounds(up)} a MWh when it was under, and paid back ${pounds(back)} when it was over.`}
         >
           {(to) => {
             const between = `${stepped(to, price)}V${to.y(agreed)}H${to.x(0)}Z`;
@@ -133,11 +150,10 @@ export function ContractChart({ days }: { days: Day[] }) {
           }}
         </Frame>
         <p className="mt-2 text-sm text-muted">
-          The three figures are for a wind farm that ran whenever the rest of them did, half hour by
-          half hour: topped up {pounds(up)} a MWh when power was cheap, and paying back{" "}
-          {pounds(back)} when it was dear. It gets nothing while power’s under £0, so it can end up
-          a bit short. Real contracts go by the day-ahead price, so they’d come out a bit different.
-          What the auction came out at is in 2024 money.
+          This assumes a wind farm that ran in the same half hours as all the others. Over the year
+          its top-ups came to {toThePenny(up)} a MWh and it paid back {toThePenny(back)}. Real CfDs
+          use the day-ahead price, so their figures would be a little different. The auction results
+          are in 2024 prices.
         </p>
       </figure>
     </div>
