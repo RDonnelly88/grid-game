@@ -95,6 +95,17 @@ export function Badge({
           />
         </g>
       );
+    case "diesel":
+      return (
+        <g className={moves("flicker")} style={pace(1)}>
+          <rect x="-8" y="-11" width="16" height="22" rx="2.500" fill={ink} />
+          <path d="M-8 -6H8M-8 6H8" stroke={behind} strokeWidth="1.600" />
+          <path
+            d="M0 -4C1.500 -1.800 3 -0.500 3 1.200A3 3 0 0 1 -3 1.200C-3 -0.500 -1.500 -1.800 0 -4Z"
+            fill={behind}
+          />
+        </g>
+      );
     case "biomass":
       return (
         <g className={moves("sway")} style={pace(1)}>

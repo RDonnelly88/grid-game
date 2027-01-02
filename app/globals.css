@@ -28,6 +28,7 @@
   --source-biomass: #2f5d1e;
   --source-other: #7d8b8e;
   --source-gas: #b5651d;
+  --source-diesel: #1f2a44;
   --source-abroad: #2f74c8;
   --source-pumped: #8a3f78;
   --source-battery: #e0559a;
@@ -64,10 +65,12 @@
     --source-solar: #c98f00;
     --source-nuclear: #9a7cf0;
     --source-biomass: #a8cf5a;
-    /* White can’t be read on it */
+    /* White can’t be read on this, or on diesel */
     --on-biomass: #06262b;
     --source-other: #8d9da0;
     --source-gas: #c8702a;
+    --source-diesel: #f2f4f8;
+    --on-diesel: #06262b;
     --source-abroad: #4a8fe0;
     --source-pumped: #a34fa0;
     --source-battery: #ee6aa0;
@@ -103,10 +106,12 @@
   --source-solar: #c98f00;
   --source-nuclear: #9a7cf0;
   --source-biomass: #a8cf5a;
-  /* White can’t be read on it */
+  /* White can’t be read on this, or on diesel */
   --on-biomass: #06262b;
   --source-other: #8d9da0;
   --source-gas: #c8702a;
+  --source-diesel: #f2f4f8;
+  --on-diesel: #06262b;
   --source-abroad: #4a8fe0;
   --source-pumped: #a34fa0;
   --source-battery: #ee6aa0;

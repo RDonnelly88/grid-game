@@ -56,7 +56,17 @@ insert into gridgame.stations (id, name, kind, lon, lat, units) values
   -- CMR CDCHA1, as gas engines: Chatterley Whitfield Enterprise Centre, Stoke-on-Trent ST6 8UW, SJ 882 532
   (329, 'Chatterley', 'gas', -2.177, 53.076, '{E_CHTRY-1}'),
   -- CMR MT3014, as gas engines: Goose House Lane, Blackburn BB3 0EH, SD 691 235
-  (330, 'Goose House Lane', 'gas', -2.469, 53.707, '{E_GOSHS-1}')
+  (330, 'Goose House Lane', 'gas', -2.469, 53.707, '{E_GOSHS-1}'),
+  -- CMR WB4C18, which has it as these two units: West Burton B Power Station, Retford DN22 9BL, SK 801 859
+  -- Elexon calls both of them West Burton B Battery
+  (331, 'West Burton battery', 'battery', -0.797, 53.364, '{T_WBURB-41,T_WBURB-43}'),
+  -- CMR GRGT71 and GRGT74, which name the units, as open cycle gas turbines on diesel: Power Station Road, Isle of
+  -- Grain ME3 0AR, TQ 881 751. Grain's gas plant is next door
+  (332, 'Grain diesel', 'diesel', 0.706, 51.444, '{T_GRAI1G,T_GRAI4G}'),
+  -- CMR PG2025, as Peak Gen Power 2's: 1 Maxwell Road, Woodston Industrial Estate, Peterborough PE2 7JB, TL 180 967
+  -- It's ten 2 MW engines, on biomass. PB2023 says it's HVO, which is made from vegetable oil, and has the same site
+  -- on diesel as well. Elexon calls the unit Peakgen Power 2, in its Eastern region, and has it as 20 MW
+  (333, 'Peakgen', 'biomass', -0.260, 52.556, '{E_PGPETE}')
 on conflict do nothing;
 
 -- Elexon has it as East Anglia Three Limited's, the same as the first one
@@ -72,6 +82,23 @@ update gridgame.stations set units = array_append(units, 'E_THMRB-1')
 update gridgame.stations set kind = 'battery', name = name || ' battery'
   where kind = 'gas' and name in ('Blackpool', 'Torquay', 'Winchester', 'Swindon', 'Carnegie Road');
 
--- Elexon has these three too, and there's no kind for what they burn. CMR has Grain's two small turbines on diesel
--- (GRGT71 and GRGT74), and Peakgen's engines in Peterborough on biomass in one place and diesel in another (PB2023):
---   T_GRAI1G, T_GRAI4G, E_PGPETE
+-- The first lot has West Burton's battery in with its gas plant
+update gridgame.stations set units = array_remove(array_remove(units, 'T_WBURB-41'), 'T_WBURB-43')
+  where name = 'West Burton' and units && '{T_WBURB-41,T_WBURB-43}';
+
+-- The first lot has these as gas. CMR has both as turbines on diesel, in IQ_R25, TAL112 and TAL113, which name the units
+update gridgame.stations set kind = 'diesel' where kind = 'gas' and name in ('Indian Queens', 'Taylors Lane');
+
+-- The first lot has these at the nearest town. CMR has where they are:
+--   Blackpool CDBLK5, Bristol Avenue FY2 0JF, SD 325 396
+--   Torquay CDTOR5, Barton Hill Way TQ2 8JG, SX 905 663
+--   Winchester CDWIN4, Port Lane, Hursley SO21 2UZ, SU 442 269
+--   Swindon CDSWI5, Kingsdown Lane SN3, SU 174 891
+update gridgame.stations s set lon = at.lon, lat = at.lat, near = false
+  from (values
+    ('Blackpool battery', -3.027, 53.849),
+    ('Torquay battery', -3.544, 50.487),
+    ('Winchester battery', -1.370, 51.040),
+    ('Swindon battery', -1.749, 51.601)
+  ) as at (name, lon, lat)
+  where s.name = at.name and s.near;

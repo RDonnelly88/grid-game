@@ -6,6 +6,7 @@ export const KIND_NAMES = {
   solar: "Solar",
   nuclear: "Nuclear",
   gas: "Gas",
+  diesel: "Diesel",
   biomass: "Biomass",
   hydro: "Hydro",
   pumped: "Pumped hydro",
@@ -18,6 +19,7 @@ export const SITE_NAMES: Record<StationKind, string> = {
   solar: "Solar site",
   nuclear: "Nuclear plant",
   gas: "Gas plant",
+  diesel: "Diesel plant",
   biomass: "Biomass plant",
   hydro: "Hydro plant",
   pumped: "Pumped hydro",
@@ -126,7 +128,8 @@ export function dayTotals(shift: Shift | undefined, day: Priced): Totals & { sol
 }
 
 /** Which colour a station is on the charts. */
-const madeFrom = (kind: StationKind): Made => (kind === "hydro" ? "other" : kind);
+const madeFrom = (kind: StationKind): Made =>
+  kind === "hydro" || kind === "diesel" ? "other" : kind;
 
 /** GW that everybody was told to change by, by the half hour: more, and less. */
 export function changedIn(

@@ -248,6 +248,41 @@ const Arrows = ({ way, gw }: { way: keyof typeof TURNED; gw: number }) => (
   </g>
 );
 
+export function Engine({ work }: { work: Work }) {
+  const on = work !== "off";
+  const busy = work === "hard";
+  return (
+    <g>
+      <ellipse rx="62" ry="9" fill={INK} opacity="0.18" />
+      {on &&
+        [0, 1, 2].map((i) => (
+          <g key={i} transform="translate(-36 -92)">
+            <circle
+              className="puff"
+              r={work === "low" ? 6 : 9}
+              fill="#c9d0d2"
+              opacity="0"
+              style={{ animationDelay: `${-i * 1.6}s` }}
+            />
+          </g>
+        ))}
+      <path d="M-41 -56V-84H-31V-56Z" fill="#8b979b" />
+      <path d="M-44 -88H-28V-82H-44Z" fill="#5f6b70" />
+      <rect x="-54" y="-62" width="94" height="56" rx="7" fill="#f2c230" />
+      <path d="M26 -62H33Q40 -62 40 -55V-13Q40 -6 33 -6H26Z" fill="#d6a31c" />
+      <path d="M-54 -55Q-54 -62 -47 -62H33Q40 -62 40 -55V-51H-54Z" fill="#1f2a44" />
+      <path d="M-58 -8H44V0H-58Z" fill="#1f2a44" />
+      <g transform="translate(-10 -29)">
+        <Face mood={on ? (busy ? "worn" : "fine") : "asleep"} s={1.25} />
+      </g>
+      <rect x="36" y="-36" width="26" height="36" rx="3" fill="#3d7ea6" />
+      <path d="M36 -26H62M36 -10H62" stroke="#2b5f80" strokeWidth="2.400" />
+      <path d="M49 -24q4.500 5.500 0 9q-4.500 -3.500 0 -9Z" fill="#f4f1e4" />
+      {!on && <Zed x={22} y={-76} />}
+    </g>
+  );
+}
+
 /** The batteries, filling up when it's cheap and emptying when it isn't. */
 export function Battery({ state, gw }: { state: Store; gw: number }) {
   const lit = { filling: 2, emptying: 3, both: 3, resting: 4 }[state];

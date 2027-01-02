@@ -24,10 +24,12 @@ import { fetchForecast, fetchUnits, inStations, toldIn } from "@/lib/elexon";
 import { REST, merit } from "@/lib/merit";
 import {
   KIND_NAMES,
+  changedIn,
   dayTotals,
   fileOf,
   isStore,
   fromSites,
+  gridFrom,
   type StationDay,
   type Stations,
 } from "@/lib/station";
@@ -203,6 +205,23 @@ describe("biomass, batteries and pumped hydro", () => {
       gave: { pumped: [0, 0], battery: [0.52, 0.04] },
       biomass: [2.38, 1.5],
     });
+  });
+
+  it("leave diesel out of gas, and in with the rest", () => {
+    const all = {
+      1: { up: [100, 0], paid: [0, 9000] as [number, number] },
+      2: { up: [50, 50], paid: [0, 30_000] as [number, number] },
+    };
+    const sites = [
+      { id: 1, kind: "gas" },
+      { id: 2, kind: "diesel" },
+    ] as const;
+    const { from } = changedIn(all, sites, 2);
+    expect([from.gas, from.other]).toEqual([
+      [0.2, 0],
+      [0.1, 0.1],
+    ]);
+    expect(gridFrom(all, sites)).toMatchObject({ gasOn: 0.1, gasPaid: 0.01, total: 0.04 });
   });
 
   it("keep what they sold apart from what they bought", () => {

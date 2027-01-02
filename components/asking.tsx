@@ -12,7 +12,7 @@ import { energy, num, pounds } from "@/lib/units";
 const WAYS = { less: "Turning down", more: "Turning up" } as const;
 type Way = keyof typeof WAYS;
 /** The order they go down the chart in */
-const KINDS = ["wind", "solar", "gas", "battery", "pumped", "hydro", "biomass"] as const;
+const KINDS = ["wind", "solar", "gas", "diesel", "battery", "pumped", "hydro", "biomass"] as const;
 const ROW = 58;
 /** Room for the scale over them, which is under them as well */
 const HEAD = 22;

@@ -21,13 +21,15 @@ revoke all on schema gridgame from public, anon, authenticated;
 create table if not exists gridgame.stations (
   id smallint primary key,
   name text not null,
-  kind text not null check (kind in ('wind', 'solar', 'nuclear', 'gas', 'biomass', 'hydro', 'pumped', 'battery')),
+  kind text not null,
   lon numeric(7, 3) not null,
   lat numeric(6, 3) not null,
   near boolean not null default false,
   units text[] not null,
   unique (name, kind)
 );
+alter table gridgame.stations drop constraint if exists stations_kind_check, add constraint stations_kind_check
+  check (kind in ('wind', 'solar', 'nuclear', 'gas', 'diesel', 'biomass', 'hydro', 'pumped', 'battery'));
 comment on column gridgame.stations.near is 'Put at the nearest town, as nobody has written down quite where it is';
 comment on column gridgame.stations.units is 'Elexon BM units that make it up';
 

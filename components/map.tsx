@@ -29,6 +29,7 @@ const KINDS = [
   "solar",
   "nuclear",
   "gas",
+  "diesel",
   "biomass",
   "hydro",
   "pumped",

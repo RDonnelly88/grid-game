@@ -3,7 +3,18 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
-import { Battery, Dam, Dome, Plant, Plug, SPIN, Sun, Tower, Turbine } from "@/components/people";
+import {
+  Battery,
+  Dam,
+  Dome,
+  Engine,
+  Plant,
+  Plug,
+  SPIN,
+  Sun,
+  Tower,
+  Turbine,
+} from "@/components/people";
 import { siteDoing } from "@/lib/cast";
 import { POP } from "@/lib/motion";
 import type { Seen } from "@/lib/seen";
@@ -47,6 +58,7 @@ const CLOSE: Record<StationKind, Close> = {
   solar: [-64, -62, 128],
   nuclear: [-67, -110, 130],
   gas: [-76, -138, 154],
+  diesel: [-72, -118, 140],
   biomass: [-66, -146, 160],
   hydro: [-76, -130, 150],
   pumped: [-76, -130, 150],
@@ -62,6 +74,7 @@ export function Portrait({ s, whole }: { s: Seen; whole: boolean }) {
     solar: <Sun sun={now.sun === "set" ? "low" : now.sun} />,
     nuclear: <Dome on={now.work !== "off"} />,
     gas: <Plant work={now.work} />,
+    diesel: <Engine work={now.work} />,
     biomass: <Tower work={now.work} />,
     hydro: <Dam work={now.work} />,
     pumped: <Dam work={now.store === "resting" ? "off" : now.work} pumps={now.store} />,

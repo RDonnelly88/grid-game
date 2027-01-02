@@ -292,6 +292,7 @@ const SAVED: Record<StationKind, string> = {
   solar: "so it paid some of the money back",
   nuclear: "so it paid some of the money back",
   gas: "and it saved on gas, so it paid some of the money back",
+  diesel: "and it saved on fuel, so it paid some of the money back",
   biomass: "and it saved on fuel, so it paid some of the money back",
   hydro: "and it kept the water, so it paid some of the money back",
   pumped: "",

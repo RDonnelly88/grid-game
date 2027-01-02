@@ -8,7 +8,7 @@ import postcss from "postcss";
 import { NAME } from "@/lib/site";
 
 /*
- * The game as one HTML file with its days beside it, for putting up as a Claude artifact. It's made of the
+ * The game as one HTML file with its days beside it, for sharing as a page by itself. It's made of the
  * same components as the site, with next/link and next/navigation swapped for ones that use the #name in the
  * address. It can't reach Elexon, so it leaves out what's happening right now and calling tomorrow.
  */

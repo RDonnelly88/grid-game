@@ -567,8 +567,8 @@ export function ToldFigure({
           </p>
           <ToldKey flows={told} grid={grid} hours={hours} at={at} />
           <p className="mt-2 text-sm text-muted">
-            Above the line is turned up, and below it is turned down. This covers the sites on the
-            map, which is nearly all of them.
+            Above the line is turned up, and below it is turned down. This only counts the sites on
+            the map, which on most days is over 90% of it.
           </p>
         </>
       ) : (

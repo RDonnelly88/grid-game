@@ -25,6 +25,7 @@ const STATIONS = {
   biomass: 6,
   nuclear: 4,
   pumped: 3,
+  diesel: 4,
 } satisfies Record<StationKind, number>;
 
 const next = random(1);
@@ -121,6 +122,8 @@ function generated(kind: StationKind, day: Fetched, size: number) {
   if (kind === "solar") return part(day.made.solar, 0.1);
   if (kind === "biomass") return part(day.made.other, 0.7);
   if (kind === "hydro") return part(day.made.other, 0.2);
+  // Hardly ever, and then only for the evening
+  if (kind === "diesel") return day.price.map((p, i) => (p > 150 && i > 33 && i < 38 ? 60 : 0));
   return day.price.map((_, i) => {
     if (i < 8) return Math.round(-45 * size);
     return i > 33 && i < 40 ? Math.round(50 * size) : 0;
