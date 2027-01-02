@@ -24,8 +24,8 @@ function says(duck: Duck) {
   const [low, high] = [cheapest(duck.price), dearest(duck.price)];
   const name = nameOf(duck);
   return sun < DUCKLING
-    ? `There’s not much of a duck in **${name}**. At ${clock(belly)} the sun covered ${num(sun, 1)} GW of the ${num(duck.used[belly])} GW being used.`
-    : `In **${name}** there was least left for everybody else at ${clock(belly)}, when the sun covered **${num(sun)} GW**. Power got down to **${pounds(duck.price[low])}** at ${clock(low)}. By ${clock(head)} the rest had to find **${num(climb)} GW** more, and power got up to **${pounds(duck.price[high])}** at ${clock(high)}.`;
+    ? `Solar made little difference in **${name}**. At ${clock(belly)} it supplied ${num(sun, 1)} GW of the ${num(duck.used[belly])} GW being used.`
+    : `In **${name}**, demand less solar was lowest at ${clock(belly)}, when solar supplied **${num(sun)} GW**. The price fell to **${pounds(duck.price[low])}** at ${clock(low)}. By ${clock(head)}, other sources had to supply **${num(climb)} GW** more, and the price peaked at **${pounds(duck.price[high])}** at ${clock(high)}.`;
 }
 
 /** The sun's share of an average day, month by month: a belly at lunchtime, and a neck at teatime. */
@@ -69,25 +69,25 @@ export function DuckCurve({ all }: { all: Duck[] }) {
           <Rich>{says(duck)}</Rich>
         ) : (
           <>
-            <strong>{clock(at)}:</strong> {num(duck.used[at], 1)} GW used, {num(duck.left[at], 1)}{" "}
-            GW of it not from the sun, at {pounds(duck.price[at])} a MWh.
+            <strong>{clock(at)}:</strong> demand {num(duck.used[at], 1)} GW, or{" "}
+            {num(duck.left[at], 1)} GW less solar, at {pounds(duck.price[at])} a MWh.
           </>
         )}
       </p>
       <figure>
         <figcaption className="mb-1 flex flex-wrap gap-x-4 text-[15px]">
-          <span className="w-full font-bold">What Britain used, GW</span>
+          <span className="w-full font-bold">Demand, GW</span>
           <span className="flex items-center gap-1.5">
             <span
               aria-hidden
               className="size-3.5 rounded-[4px]"
               style={{ background: colour("solar") }}
             />
-            From the sun
+            Solar
           </span>
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="h-0.5 w-5 bg-text" />
-            What’s left for the rest
+            Demand less solar
           </span>
         </figcaption>
         <Frame
@@ -166,7 +166,7 @@ export function DuckCurve({ all }: { all: Duck[] }) {
         </Frame>
       </figure>
       <figure>
-        <figcaption className="mb-1 font-bold">What power cost, £ a MWh</figcaption>
+        <figcaption className="mb-1 font-bold">Price, £ a MWh</figcaption>
         <Frame
           height={130}
           low={Math.min(0, ...duck.price)}

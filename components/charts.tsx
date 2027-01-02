@@ -69,7 +69,7 @@ const Bands = ({ layers, to }: { layers: Layer[]; to: Scales }) =>
     />
   ));
 
-const SHORT: Partial<Record<Made, string>> = { abroad: "Abroad", pumped: "Pumped" };
+const SHORT: Partial<Record<Made, string>> = { pumped: "Pumped" };
 
 type Drawn = { flows: Flows; along: Along } & Time;
 const SENT = ["abroad", "pumped", "battery"] as const;
@@ -102,7 +102,7 @@ function MixChart({ flows, along, at, onAt }: Drawn) {
       filled={filled}
       at={at}
       onAt={onAt}
-      label="What generated the power, in GW. The list under it says how much each did."
+      label="Generation in GW by source. The list under the chart has the figures."
     >
       {(to) => (
         <>
@@ -156,7 +156,7 @@ function StoreChart({ flows, along, at, onAt }: Drawn) {
       filled={reach(up).length}
       at={at}
       onAt={onAt}
-      label={`Batteries and pumped hydro, in GW. Between them they gave up to ${num(Math.max(...reach(up)), 1)} GW, and took up to ${num(-Math.min(...reach(down)), 1)} GW to fill up.`}
+      label={`Batteries and pumped hydro, in GW. Together they discharged at up to ${num(Math.max(...reach(up)), 1)} GW, and charged at up to ${num(-Math.min(...reach(down)), 1)} GW.`}
     >
       {(to) => (
         <>
@@ -186,7 +186,7 @@ function ToldChart({ flows, along, at, onAt }: Drawn) {
       filled={filled}
       at={at}
       onAt={onAt}
-      label={`What the grid told power stations to change, in GW: up to ${num(most, 1)} GW more, and up to ${num(-least, 1)} GW less.`}
+      label={`How much NESO turned power stations up and down, in GW: up by as much as ${num(most, 1)} GW, and down by as much as ${num(-least, 1)} GW.`}
     >
       {(to) => (
         <>
@@ -377,7 +377,7 @@ export function ForecastChart({
       </figure>
       <figure>
         <figcaption className="mb-1 text-[15px]">
-          <span className="font-bold">What power’s been costing, £ a MWh</span>
+          <span className="font-bold">Recent prices, £ a MWh</span>
           <span className="flex flex-wrap gap-x-4">
             {today && (
               <Line className="h-1 rounded-full bg-chart">
@@ -400,7 +400,7 @@ export function ForecastChart({
           top={dear}
           lines={3}
           filled={halves.length}
-          label={`On ${price.name} power cost from ${pounds(Math.min(...last))} to ${pounds(Math.max(...last))} a MWh.${today ? ` Today it’s been from ${pounds(Math.min(...today))} to ${pounds(Math.max(...today))} so far.` : ""}`}
+          label={`On ${price.name} the price ran from ${pounds(Math.min(...last))} to ${pounds(Math.max(...last))} a MWh.${today ? ` So far today it has run from ${pounds(Math.min(...today))} to ${pounds(Math.max(...today))}.` : ""}`}
         >
           {(to) => (
             <>
@@ -512,7 +512,7 @@ function ToldKey({
                 : all.reduce((a, b) => a + b, 0) * hours,
           )
         : `${num(all[at], all[at] < 0.1 ? 2 : 1)} GW`;
-    return all.some(Boolean) && (at === null || all[at] > 0) ? `${is} ${name}` : null;
+    return all.some(Boolean) && (at === null || all[at] > 0) ? `${name} ${is}` : null;
   };
   return (
     <ul className="grid gap-x-5 gap-y-1 text-[15px] sm:grid-cols-2">
@@ -525,7 +525,7 @@ function ToldKey({
           />
           <span className="flex-auto">{MADE_NAMES[m]}</span>
           <span className="ml-auto text-sm font-semibold tabular-nums">
-            {[of("from", m, "more"), of("to", m, "less")].filter(Boolean).join(", ") || "None"}
+            {[of("from", m, "up"), of("to", m, "down")].filter(Boolean).join(", ") || "None"}
           </span>
         </li>
       ))}
@@ -554,25 +554,23 @@ export function ToldFigure({
   return (
     <figure>
       <figcaption className="mb-1 font-bold">
-        What the grid told them to change, GW{even ? ", averaged over a week" : ""}
+        Turned up and down by NESO, GW{even ? ", weekly average" : ""}
       </figcaption>
       {told ? (
         <>
           <ToldChart flows={even ? evened(told) : told} along={along} at={at} onAt={onAt} />
           <p className="mt-2 mb-1 text-sm text-muted">
-            {at === null ? `All together, over ${whole}` : along.name(at)}
+            {at === null ? `Total for ${whole}` : along.name(at)}
           </p>
           <ToldKey flows={told} grid={grid} hours={hours} at={at} />
           <p className="mt-2 text-sm text-muted">
-            Over the line they were asked to generate more, and under it they were told to generate
-            less. It’s drawn from the stations on the map, which is very nearly all of them.
+            Above the line is turned up, and below it is turned down. This covers the stations on
+            the map, which is nearly all of them.
           </p>
         </>
       ) : (
         <p role="status" className="grid min-h-[172px] place-items-center rounded-xl bg-soft p-4">
-          {told === null
-            ? "Elexon hasn’t got what each station did that day."
-            : "Asking every power station…"}
+          {told === null ? "Elexon has no station data for this day." : "Loading station data…"}
         </p>
       )}
     </figure>
@@ -613,30 +611,30 @@ function Sheets({
   const filling = STORES.some((m) => flows.to[m].some((gw) => gw > 0.02));
   const shared = { along, at, onAt };
   const drawn = (f: Flows) => (even ? evened(f) : f);
-  const over = even ? ", averaged over a week" : "";
+  const over = even ? ", weekly average" : "";
   return (
     <div className="flex flex-col gap-6">
       <figure>
-        <figcaption className="mb-1 font-bold">What generated the power, GW{over}</figcaption>
+        <figcaption className="mb-1 font-bold">Generation by source, GW{over}</figcaption>
         <MixChart flows={drawn(flows)} {...shared} />
         <p className="mt-2 mb-1 text-sm text-muted">
-          {at === null ? `Share of everything generated over ${whole}` : `GW, ${along.name(at)}`}
+          {at === null ? `Share of the total for ${whole}` : `GW, ${along.name(at)}`}
         </p>
         <MixKey flows={flows} at={at} />
         <p className="mt-2 text-sm text-muted">
-          Paler, and under the line, is power going out: abroad, or into store.
+          Below the line, in a paler shade, is power being exported or stored.
         </p>
       </figure>
       <figure>
         <figcaption className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-          <span className="font-bold">What power cost, £ a MWh</span>
+          <span className="font-bold">Price, £ a MWh</span>
           <button
             type="button"
             aria-pressed={both}
             onClick={() => look({ system: !both })}
             className={pressed(both)}
           >
-            System price too
+            Show system price
           </button>
         </figcaption>
         <PriceChart price={price} system={both ? system : null} avg={avg} {...shared} />
@@ -657,8 +655,8 @@ function Sheets({
         </p>
         {both && (
           <p className="mt-1.5 text-sm text-muted">
-            The system price is what you pay, or get, for generating or using a different amount
-            from what you’d said. There’s one for the whole country each half hour.
+            The system price is what companies pay or receive for any difference between what they
+            traded and what they generated or used.
           </p>
         )}
       </figure>
@@ -683,8 +681,8 @@ function Sheets({
         </p>
         <p className="mt-1 text-sm text-muted">
           {filling
-            ? "Over the line they’re giving power back, and under it they’re filling up."
-            : "What they used to fill up isn’t in yet, so this is only what they gave back."}
+            ? "Above the line they’re discharging, and below it they’re charging."
+            : "There’s no charging data yet, so this only shows discharging."}
         </p>
       </figure>
       {told && (
@@ -831,8 +829,8 @@ export function Numbers({ days, name }: { days: Charted[]; name: string }) {
         {title}
       </summary>
       <p className="pb-1 text-[15px] text-muted">
-        GW generated, and £ a MWh{one ? "" : ", averaged over each month"}. The rest is mostly wood
-        pellets, with some hydro. A minus is power going out.
+        GW generated, and £ a MWh{one ? "" : ", averaged over each month"}. “Other” is mostly
+        biomass, with some hydro. A minus means exporting or charging.
       </p>
       <div
         className="scrolls overflow-x-auto"
@@ -888,24 +886,24 @@ export function Numbers({ days, name }: { days: Charted[]; name: string }) {
 /** Which price it is, wherever there's a price. */
 export const WhichPrice = () => (
   <details className="rounded-xl bg-soft px-4 py-1 text-[15px]">
-    <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">Which price is this?</summary>
+    <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">About the prices</summary>
     <div className="flex flex-col gap-1.5 pb-3">
       <p>
-        The <strong>market index price</strong>: the average that power changed hands for on the
-        exchange in the run-up to each half hour. It’s free to use, there’s one for every half hour,
-        and it’s the one you’re guessing. GWA is worked out from it too.
+        The price on these charts is the <strong>market index price</strong>: the average price of
+        trades in the run-up to each half hour. It’s also the one you guess in the game, and the one
+        GWA is based on.
       </p>
       <p>
-        The <strong>day-ahead price</strong> is set at auction the day before, so a GWA worked out
-        on that will come out a bit different.
+        The <strong>day-ahead price</strong> is set by auction the day before. A GWA based on that
+        will be slightly different.
       </p>
       <p>
-        The <strong>system price</strong> is what anyone who’s out of balance pays or gets. It’s one
-        number for the whole country.
+        The <strong>system price</strong> is what companies pay or receive when they generate or use
+        a different amount from what they traded. There is one for the whole country.
       </p>
       <p>
-        <strong>Balancing prices</strong> are different at every station. Each one names its own,
-        for turning up and for turning down. They’re on the map.
+        <strong>Balancing prices</strong> are set by each station, one for turning up and one for
+        turning down. They’re on the map.
       </p>
     </div>
   </details>

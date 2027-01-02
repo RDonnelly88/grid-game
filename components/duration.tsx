@@ -17,17 +17,16 @@ const KINDS = ["wind", "solar", "nuclear", "gas", "abroad", "battery"] as const;
 type Kind = (typeof KINDS)[number];
 /** What's behind the shape of each, and its price. */
 const BEHIND: Record<Kind, string> = {
-  wind: "The more it blows, the cheaper it gets.",
-  solar: "The flat bit at the end’s the nights.",
-  nuclear:
-    "It runs whatever the price, so any pattern’s only down to when a reactor happened to be off.",
-  gas: "It’s wind’s opposite: it runs hardest when there’s not much else, and that’s when it’s dear.",
+  wind: "Power is cheapest when there’s the most wind.",
+  solar: "The flat section at the end is night-time.",
+  nuclear: "Nuclear runs whatever the price, so any pattern comes from when reactors were offline.",
+  gas: "Gas runs hardest when there’s little wind or solar, and prices are high then.",
   abroad:
-    "It comes in when power’s dearer here than over there, so the price here’s only half the story.",
-  battery: "They hold on until it’s dear.",
+    "Power is imported when it costs less abroad, so it depends on prices there as well as here.",
+  battery: "Batteries discharge when the price is high.",
 };
 
-const ORDERS = { lined: "Most to least", dated: "As the year went" } as const;
+const ORDERS = { lined: "Highest to lowest", dated: "By date" } as const;
 type Order = keyof typeof ORDERS;
 
 /** How many months it is to the middle of a slice */
@@ -49,7 +48,7 @@ const midway = (all: Duration) => (all[HALF - 1].gw + all[HALF].gw) / 2;
 /** What one's curve says: how much there is half the time, and whether power's dear or cheap when there's most. */
 function says(what: Kind, all: Duration) {
   const price = (some: Duration) => pounds(mean(some.map((s) => s.price)));
-  return `**${MADE_NAMES[what]}** gave at least **${num(midway(all), 1)} GW** half the time. Power averaged **${price(all.slice(0, TENTH))}** in the tenth of the year with the most of it, and **${price(all.slice(-TENTH))}** in the tenth with the least. ${BEHIND[what]}`;
+  return `**${MADE_NAMES[what]}** supplied at least **${num(midway(all), 1)} GW** for half the year. The price averaged **${price(all.slice(0, TENTH))}** in the 10% of half hours with the highest output, and **${price(all.slice(-TENTH))}** in the 10% with the lowest. ${BEHIND[what]}`;
 }
 
 /** How much of each there was over the year, most to least or as it went, and what power cost at the time. */
@@ -109,29 +108,30 @@ export function DurationCurves({ days }: { days: Day[] }) {
       <figure>
         <figcaption className="mb-1 text-[15px]">
           <span className="block font-bold">
-            {lined ? "GW, from its best half hours to its worst" : "GW, about a week at a time"}
+            {lined ? "GW, sorted from highest to lowest" : "GW, weekly average"}
           </span>
           {/* Two lines kept for it on a phone, so the chart stays put */}
           <span aria-live="polite" className="block min-h-[3rem] sm:min-h-[1.5rem]">
             {on && at !== null ? (
               lined ? (
                 <>
-                  <strong>{num(on.gw, 1)} GW or more</strong>, for {num(months(at), 1)} months’
-                  worth of the year. About then, power averaged <strong>{pounds(on.price)}</strong>.
+                  <strong>{num(on.gw, 1)} GW or more</strong> for a total of {num(months(at), 1)}{" "}
+                  months of the year. The price averaged <strong>{pounds(on.price)}</strong> in
+                  these half hours.
                 </>
               ) : (
                 <>
                   <strong>{num(on.gw, 1)} GW</strong> on average for a week in {monthOf(dateAt(at))}
-                  , with power at <strong>{pounds(on.price)}</strong>.
+                  , at <strong>{pounds(on.price)}</strong> a MWh.
                 </>
               )
             ) : lined ? (
               <>
-                <strong>{num(half, 1)} GW or more</strong>, for half the year. Drag along it to see
-                the rest.
+                <strong>{num(half, 1)} GW or more</strong> for half the year. Drag along the chart
+                for other points.
               </>
             ) : (
-              "Drag along it to see any week."
+              "Drag along the chart to see any week."
             )}
           </span>
         </figcaption>
@@ -142,8 +142,8 @@ export function DurationCurves({ days }: { days: Day[] }) {
           top={top}
           label={
             lined
-              ? `${MADE_NAMES[what]} over the year, from its most to its least. ${says(what, all).replaceAll("**", "")}`
-              : `${MADE_NAMES[what]} through the year, about a week at a time. It averaged from ${num(Math.min(...all.map((s) => s.gw)), 1)} to ${num(Math.max(...all.map((s) => s.gw)), 1)} GW.`
+              ? `${MADE_NAMES[what]} over the year, sorted from highest to lowest. ${says(what, all).replaceAll("**", "")}`
+              : `${MADE_NAMES[what]} by week through the year. The weekly average ran from ${num(Math.min(...all.map((s) => s.gw)), 1)} to ${num(Math.max(...all.map((s) => s.gw)), 1)} GW.`
           }
         >
           {(to) => {
@@ -231,7 +231,7 @@ export function DurationCurves({ days }: { days: Day[] }) {
           }}
         </Frame>
         <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
-          <span>Power cost, against the average:</span>
+          <span>Price compared with the average:</span>
           {STEPS.map((s) => (
             <span key={s.name} className="flex items-center gap-1.5">
               <span aria-hidden className="size-3 rounded-[3px]" style={{ background: s.ink }} />
@@ -241,14 +241,14 @@ export function DurationCurves({ days }: { days: Day[] }) {
         </p>
       </figure>
       <figure>
-        <figcaption className="mb-1 font-bold">What power cost at the time, £ a MWh</figcaption>
+        <figcaption className="mb-1 font-bold">Price at the time, £ a MWh</figcaption>
         <Frame
           {...shared}
           height={130}
           low={0}
           top={Math.max(...KINDS.flatMap((k) => curves[k][order].map((s) => s.price)), avg)}
           lines={3}
-          label={`What power cost, ${lined ? `from when there was the most ${MADE_NAMES[what].toLowerCase()} to when there was the least` : "about a week at a time"}. The average was ${pounds(avg)} a MWh.`}
+          label={`The price, ${lined ? `sorted from the highest ${MADE_NAMES[what].toLowerCase()} output to the lowest` : "by week"}. The average was ${pounds(avg)} a MWh.`}
         >
           {(to) => (
             <Fragment key={to.width}>
@@ -273,7 +273,9 @@ export function DurationCurves({ days }: { days: Day[] }) {
             </Fragment>
           )}
         </Frame>
-        <p className="mt-1 text-sm text-muted">The dots are the average price, {pounds(avg)}.</p>
+        <p className="mt-1 text-sm text-muted">
+          The dotted line is the average price, {pounds(avg)}.
+        </p>
       </figure>
       <p>
         <Rich>{says(what, curves[what].lined)}</Rich>

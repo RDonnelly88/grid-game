@@ -26,12 +26,18 @@ export function boughtEarly(days: Day[], part: number) {
  */
 export function withContract(days: Day[], agreed: number) {
   let [gw, market, up, back] = [0, 0, 0, 0];
+  const under = { halves: 0, gw: 0, got: 0 };
   for (const d of days) {
     for (const [i, price] of d.price.entries()) {
       const wind = d.made.wind[i];
       gw += wind;
       market += wind * price;
       if (price >= 0) up += wind * Math.max(0, agreed - price);
+      else {
+        under.halves++;
+        under.gw += wind;
+        under.got += wind * price;
+      }
       back += wind * Math.max(0, price - agreed);
     }
   }
@@ -41,6 +47,8 @@ export function withContract(days: Day[], agreed: number) {
     /** What it was topped up by when the price was under, and paid back when it was over */
     up: up / gw,
     back: back / gw,
+    /** The hours when power went for less than nothing, which there's no top-up for: how much of the wind was in them, and what it sold for */
+    under: { hours: under.halves / 2, part: under.gw / gw, price: under.got / (under.gw || 1) },
   };
 }
 

@@ -41,16 +41,16 @@ import { PLAYING, ROUNDS, type Call } from "@/lib/week";
 
 const STEPS = [
   {
-    title: "See what’s coming",
-    says: "How windy it’s forecast to be, and what power’s been costing.",
+    title: "Check the forecast",
+    says: "See tomorrow’s wind forecast and recent prices.",
   },
   {
-    title: "Make your call",
-    says: "The day’s wind and the average price. You’ve until midnight to change it.",
+    title: "Make your guess",
+    says: "Guess the day’s wind and its average price. You can change it until midnight.",
   },
   {
-    title: "Find out",
-    says: "The real numbers come in the morning after. You get up to 100 points a day.",
+    title: "Get your score",
+    says: "Results come in the next morning. You can score up to 100 a day.",
   },
 ];
 
@@ -60,8 +60,8 @@ const Intro = () => (
       How windy will tomorrow be, and what will power cost?
     </h1>
     <p className="mt-3 max-w-[46ch] text-lg">
-      When it blows, Britain burns less gas and power gets cheaper. Call both for tomorrow, every
-      day, and see if you can beat the forecast.
+      Britain’s power is usually cheaper when it’s windy. Guess tomorrow’s wind and price, and see
+      if you can beat the forecast. There’s a new round every day.
     </p>
   </div>
 );
@@ -142,7 +142,7 @@ function Tomorrow({
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div>
           <p className="font-semibold text-muted">
-            {done ? "Your call’s in for" : "Make your call for"}
+            {done ? "Your guess for" : "Make your guess for"}
           </p>
           <h2 className="display text-3xl sm:text-4xl">{dayName(date)}</h2>
         </div>
@@ -172,7 +172,7 @@ function Tomorrow({
             <div className="grid min-h-[13rem] place-items-center rounded-xl bg-soft px-4 py-3 text-center">
               <div>
                 <p role="status">
-                  {isError ? "The forecast wouldn’t load." : "Getting tomorrow’s forecast…"}
+                  {isError ? "The forecast didn’t load." : "Loading tomorrow’s forecast…"}
                 </p>
                 {isError && (
                   <Quiet className="mt-3" onClick={() => void refetch()}>
@@ -198,7 +198,7 @@ function Tomorrow({
               className="flex scroll-my-24 gap-2 font-bold text-good"
             >
               <Check className="mt-0.5 size-5 shrink-0" aria-hidden />
-              Locked in. Come back on {weekday(daysAfter(date, 1))} morning to see how you did.
+              Locked in. Your score will be here on {weekday(daysAfter(date, 1))} morning.
             </p>
             <Said call={saved} />
             <Lately days={days.slice(-30)} call={saved} />
@@ -262,17 +262,17 @@ function Waiting({ dates, calls, today }: { dates: string[]; calls: Calls; today
       <Card key={date} className="flex flex-col gap-3">
         <div>
           <p className="font-semibold text-muted">
-            {date === today ? "Today’s call" : "Your call"}
+            {date === today ? "Today’s guess" : "Your guess"}
           </p>
           <h2 className="display text-2xl">{dayName(date)}</h2>
         </div>
         <Said call={calls[date]} />
         <p className="text-[15px]">
           {on
-            ? `So far there’s been ${num(gwh(on, "wind"))} GWh of wind, and power’s averaged ${pounds(average(on))}. You’ll get your score tomorrow morning.`
+            ? `So far there has been ${num(gwh(on, "wind"))} GWh of wind, and the price has averaged ${pounds(average(on))}. You’ll get your score tomorrow morning.`
             : date === today
               ? "You’ll get your score tomorrow morning."
-              : "The numbers come in mid-morning, and then you’ll get your score."}
+              : "You’ll get your score mid-morning, once the results are in."}
         </p>
       </Card>
     );
@@ -296,12 +296,12 @@ function Latest({ last }: { last: Done }) {
   return (
     <Card className="flex flex-col gap-3">
       <div>
-        <p className="font-semibold text-muted">How you did</p>
+        <p className="font-semibold text-muted">Your result</p>
         <h2 className="display text-2xl">{dayName(last.date)}</h2>
       </div>
       <Outcome r={mine} call={call} before={before} day={day} fresh={false} />
       <p>
-        Going with the forecast and {weekday(before.date)}’s price would’ve got{" "}
+        Using the forecast and {weekday(before.date)}’s price would have scored{" "}
         <strong>{easy.total}</strong>
         {by > 0 ? `, so you beat it by ${by}.` : by < 0 ? `, which is ${-by} more.` : ", the same."}
       </p>
@@ -325,10 +325,10 @@ function Record({ done, run }: { done: Done[]; run: number }) {
   const [all, setAll] = useState(false);
   const [mine, easy] = [mean(done.map((d) => d.mine.total)), mean(done.map((d) => d.easy.total))];
   const stats = [
-    { name: done.length === 1 ? "day called" : "days called", is: num(done.length) },
+    { name: done.length === 1 ? "day guessed" : "days guessed", is: num(done.length) },
     { name: run === 1 ? "day in a row" : "days in a row", is: num(run) },
     { name: "points on average", is: num(mine) },
-    { name: "for going with the forecast", is: num(easy) },
+    { name: "from using the forecast", is: num(easy) },
   ];
   return (
     <Card className="flex flex-col gap-3">
@@ -390,17 +390,15 @@ function Practise({ days }: { days: Day[] }) {
   return (
     <Card className="flex flex-col gap-3">
       <div>
-        <h2 className="display text-2xl">
-          {halfway ? "You’ve a week on the go" : "Can’t wait till tomorrow?"}
-        </h2>
+        <h2 className="display text-2xl">{halfway ? "Your week so far" : "Play a past week"}</h2>
         <p className="mt-1">
           {halfway
-            ? `You’ve made ${on} of the ${ROUNDS} calls in a past week, and the next one’s waiting for you.`
-            : "Play a week that’s already been. Seven calls in a row, scored as you go, and a link to send somebody to beat."}
+            ? `You’ve guessed ${on} of the ${ROUNDS} days in a past week.`
+            : "Guess seven days in a row from the past year and get a score after each one. Then send someone a link to try the same week."}
         </p>
       </div>
       <Link href="/week" className={`${GO} self-start`}>
-        {halfway ? "Carry on with it" : "Play a past week"}
+        {halfway ? "Carry on" : "Pick a week"}
         <ArrowRight className="size-5" aria-hidden />
       </Link>
     </Card>

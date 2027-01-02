@@ -9,42 +9,54 @@ import {
   MADE_NAMES,
   average,
   averageOver,
+  chargedOver,
   dayName,
   earned,
   earnedOver,
   gwh,
+  type Made,
 } from "@/lib/day";
 import { hash } from "@/lib/random";
 import { num, pounds } from "@/lib/units";
 
 const PAID = ["wind", "solar", "nuclear", "gas"] as const;
 type Paid = (typeof PAID)[number];
-/** These have to buy it before they can sell it */
+/** These buy it before they sell it */
 const TRADED = ["pumped", "battery"] as const;
 
 /** What each MWh fetched over some days, or some of one, for everyone who generated any, against the average. */
 function Bars({ days }: { days: Charted[] }) {
   const avg = averageOver(days);
-  const got = [...PAID, ...TRADED]
-    .filter((m) => days.some((d) => gwh(d, m) >= 0.5))
-    .map((m) => ({
-      m,
-      is: earnedOver(days, m),
-    }));
+  const ran = (m: Made) => days.some((d) => gwh(d, m) >= 0.5);
+  const got = [
+    ...PAID.filter(ran).map((m) => ({ m, name: MADE_NAMES[m], is: earnedOver(days, m) })),
+    // Batteries and pumped hydro pay for what they charge with, so they've one for each way
+    ...TRADED.flatMap((m) => {
+      const [charge, name] = [chargedOver(days, m), MADE_NAMES[m]];
+      return [
+        ...(ran(m) ? [{ m, name: `${name}, discharge`, is: earnedOver(days, m) }] : []),
+        ...(charge === null ? [] : [{ m, name: `${name}, charge`, is: charge, paler: true }]),
+      ];
+    }),
+  ];
   const top = Math.max(avg, ...got.map((g) => g.is)) * 1.02;
   const at = `${Math.max(0, (avg / top) * 100)}%`;
   return (
     <ul className="mt-2 flex flex-col gap-1.5">
-      {got.map(({ m, is }) => (
+      {got.map(({ m, name, is, ...more }) => (
         <li
-          key={m}
+          key={name}
           className="grid grid-cols-[100px_minmax(0,1fr)_96px] items-center gap-2 text-[15px]"
         >
-          <span>{MADE_NAMES[m]}</span>
+          <span className="leading-tight">{name}</span>
           <span className="relative block h-5">
             <span
               className="block h-full rounded-r-[4px]"
-              style={{ width: `${Math.max(0.5, (is / top) * 100)}%`, background: colour(m) }}
+              style={{
+                width: `${Math.max(0.5, (is / top) * 100)}%`,
+                background: colour(m),
+                opacity: "paler" in more ? 0.45 : 1,
+              }}
             />
             <span aria-hidden className="absolute -inset-y-1 w-0.5 bg-text" style={{ left: at }} />
           </span>
@@ -101,10 +113,10 @@ function Dots({ days, ring }: { days: Charted[]; ring: string | null }) {
         {near && on ? (
           <>
             <strong>{dayName(on.date)}:</strong> {MADE_NAMES[near.m].toLowerCase()} earned{" "}
-            {pounds(earned(on, near.m))}, and the average was {pounds(average(on))}.
+            {pounds(earned(on, near.m))}. The average price was {pounds(average(on))}.
           </>
         ) : (
-          `Each dot’s a day.${ring && ringed.length ? ` The rings are ${dayName(ring)}.` : ""} Tap one to see which.`
+          `Each dot is a day.${ring && ringed.length ? ` ${dayName(ring)} is ringed.` : ""} Tap one for details.`
         )}
       </p>
       <svg
@@ -202,29 +214,29 @@ export function Earned({
       got: PAID.map((m) => earnedOver(all, m)),
     }));
   return (
-    <section aria-label="What each MWh earned" className="flex flex-col gap-5">
+    <section aria-label="Average price earned (GWA)" className="flex flex-col gap-5">
       <div>
-        <h2 className="display text-2xl">What each MWh earned</h2>
+        <h2 className="display text-2xl">Average price earned (GWA)</h2>
         <p className="mt-1">
-          We count everybody at the market price, so in any one half hour it’s the same for them
-          all. What sets them apart is when they generate, and this is what each averaged: their{" "}
-          <strong>GWA</strong>, or generation-weighted average. The line’s the average price,{" "}
-          {pounds(averageOver(over))}.
+          The <strong>GWA</strong>, or generation-weighted average, is the average market price
+          weighted by how much each source generated in each half hour. The line is the plain
+          average, {pounds(averageOver(over))}.
         </p>
         <Bars days={over} />
         <p className="mt-2 text-sm text-muted">
-          Pumped hydro and batteries have to buy their power before they can sell it, so that’s not
-          all theirs to keep.
+          Batteries and pumped hydro buy power to charge and sell it when they discharge. What they
+          make on the market is the difference between the two.
         </p>
       </div>
       <figure>
         <figcaption className="font-bold">
-          Every day of the year, against that day’s average
+          GWA for each day of the year, as a share of that day’s average price
         </figcaption>
         <Dots days={days} ring={ring} />
         <p className="mt-1.5 text-sm text-muted">
-          Windy days are cheap days, so wind earns a bit under the average. Gas runs most when it’s
-          calm, and earns well over it. Days beyond either end are drawn at the edge.
+          Wind earns slightly less than average, because prices drop when it’s windy. Gas earns well
+          above it, because it runs most when there’s little wind. Days off the scale are drawn at
+          the edge.
         </p>
       </figure>
       <details>

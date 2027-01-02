@@ -9,6 +9,7 @@ import {
   average,
   averageOver,
   earned,
+  chargedOver,
   earnedOver,
   flowsIn,
   flowsOver,
@@ -188,6 +189,16 @@ describe("batteries and pumped hydro", () => {
   });
 });
 
+it("says what a store paid to charge, apart from what it got for discharging", () => {
+  const price = [20, 40, 100, 200];
+  const made = { pumped: [-1, -3, 0, 2], battery: [0, 0, 0, 1] };
+  const gave = { pumped: [0, 0, 0, 2], battery: [0, 0, 0, 1] };
+  const day = { ...days[0], price, gave, made: { ...days[0].made, ...made } };
+  expect(chargedOver([day], "pumped")).toBe((1 * 20 + 3 * 40) / 4);
+  expect(earnedOver([day], "pumped")).toBe(200);
+  expect(chargedOver([day], "battery")).toBeNull();
+});
+
 it("over a year, wind and solar earn under the average and gas over it", () => {
   const part = (m: Made) => earnedOver(days, m) / averageOver(days);
   expect(part("wind")).toBeGreaterThan(0.85);
@@ -287,7 +298,7 @@ it("a day's called cheap or dear by what's usual, not by a fixed price", () => {
   const usual = average(days[0]);
   expect(headline(days[0], usual)).toContain("about the usual price");
   expect(headline(days[0], usual * 2)).toContain("cheaper than usual");
-  expect(headline(days[0], usual / 2)).toContain("dearer than usual");
+  expect(headline(days[0], usual / 2)).toContain("more expensive than usual");
 });
 
 describe("the map", () => {

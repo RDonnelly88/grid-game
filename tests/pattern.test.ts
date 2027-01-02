@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { FEWEST, contractOf, patternIn, stops, type Stop } from "@/lib/pattern";
+import { FEWEST, contractOf, patternIn, stoppedFor, stops, type Stop } from "@/lib/pattern";
 
 /** Thirty days told to stop, with the market going from £50 to £195 */
 const days = (paid: (market: number, i: number) => number): Stop[] =>
@@ -42,6 +42,13 @@ describe("what a wind farm’s price to stop goes by", () => {
 
   it("doesn’t call it steady when it jumps about, even if the market’s nothing to do with it", () => {
     expect(patternIn(days((_, i) => (i % 2 ? 7 : 56)))).toBeNull();
+  });
+
+  it("adds up the whole year, small days and all, and knows when it was the one that paid", () => {
+    const year = { mwh: [], sold: [], down: [100, null, 20, 0], downPaid: [8700, null, 1740, 0] };
+    expect(stoppedFor(year)).toEqual({ mwh: 120, paid: 10_440 });
+    expect(stoppedFor({ ...year, downPaid: [500, null, -1500, 0] }).paid).toBe(-1000);
+    expect(stoppedFor({ mwh: [], sold: [] })).toEqual({ mwh: 0, paid: 0 });
   });
 
   it("only counts days it was told to stop for much, and where the price is known", () => {

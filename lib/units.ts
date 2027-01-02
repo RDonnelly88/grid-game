@@ -8,6 +8,8 @@ const signOf = (n: number, plus: boolean, dp = 2) => {
 
 export const num = (n: number, dp = 0) => signOf(n, false, dp) + grouped(Math.abs(n), dp);
 export const pounds = (n: number) => `${n < -0.5 ? "−" : ""}£${num(Math.abs(n))}`;
+/** £88.14, for where the pence have to add up. */
+export const toThePenny = (n: number) => `${n < -0.005 ? "−" : ""}£${num(Math.abs(n), 2)}`;
 /** GWh, or TWh once there's a lot of it, or MWh if there's hardly any. */
 export const energy = (gwh: number) =>
   gwh >= 999.5

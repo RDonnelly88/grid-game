@@ -14,7 +14,7 @@ import type { Day } from "@/lib/day";
 import { SLIDE } from "@/lib/motion";
 
 const PARTS: { href: Route; name: string }[] = [
-  { href: "/why", name: "Wind and sun" },
+  { href: "/why", name: "Wind and solar" },
   { href: "/why/market", name: "The market" },
   { href: "/why/balancing", name: "Balancing" },
 ];
@@ -126,9 +126,9 @@ export const Figures = ({ all }: { all: { name: string; is: string; more: string
 /** Who says so, for whatever isn't worked out from the year's own numbers. */
 export const Sources = ({ all }: { all: { href: string; name: string; what: string }[] }) => (
   <Card>
-    <h2 className="display text-xl">Where that’s from</h2>
+    <h2 className="display text-xl">Sources</h2>
     <p className="mt-1 text-[15px]">
-      The charts are all worked out from this site’s own year of Elexon’s numbers. The rest is from:
+      The charts use a year of data from Elexon. Everything else comes from:
     </p>
     <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
       {all.map(({ href, name, what }) => (
@@ -152,7 +152,7 @@ export const Sources = ({ all }: { all: { href: string; name: string; what: stri
 export const BANDS = {
   href: "https://www.gov.uk/government/news/written-ministerial-statement-on-the-renewables-obligation-banding-review",
   name: "The government’s review of certificates",
-  what: "for how many a wind farm gets",
+  what: "for how many certificates a wind farm gets",
 };
 export const GUIDE = {
   href: "https://stevesommerville.com/",

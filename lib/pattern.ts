@@ -22,6 +22,12 @@ export const stops = ({ down, downPaid, downAt }: StationYear): Stop[] =>
       : [];
   });
 
+/** MWh it was told to stop over the whole year, and £ it got for that, which is below nothing if it paid. */
+export const stoppedFor = ({ down, downPaid }: StationYear) => {
+  const over = (all: StationYear["down"] = []) => all.reduce<number>((n, x) => n + (x ?? 0), 0);
+  return { mwh: over(down), paid: over(downPaid) };
+};
+
 export type Pattern = {
   /** Falls as the market price goes up, or stays the same: high, low or somewhere in between */
   how: "falls" | "high" | "middle" | "low";

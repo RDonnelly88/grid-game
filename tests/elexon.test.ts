@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchDay, limits, shortHalves } from "@/lib/elexon";
+import { fetchDay, limits, metersOrPlans, shortHalves } from "@/lib/elexon";
 
 const date = "2026-04-08";
 const halves = Array.from({ length: 48 }, (_, i) => i);
@@ -126,5 +126,24 @@ describe("half hours that have come out short", () => {
 
   it("can’t be told at either end of what there is", () => {
     expect(shortHalves(dropped(0, 47), dropped(0, 47)).size).toBe(0);
+  });
+});
+
+describe("reading a day’s stations", () => {
+  const read = (metered: boolean) =>
+    metered ? Promise.reject(new Error("Nothing metered yet")) : Promise.resolve("plans");
+
+  it("goes by the meters once they’re due, and by the plans before that", async () => {
+    const both = (metered: boolean) => Promise.resolve(metered ? "meters" : "plans");
+    expect(await metersOrPlans(both, { due: true, kept: false })).toBe("meters");
+    expect(await metersOrPlans(both, { due: false, kept: false })).toBe("plans");
+  });
+
+  it("goes by the plans when the readings never came", async () => {
+    expect(await metersOrPlans(read, { due: true, kept: false })).toBe("plans");
+  });
+
+  it("leaves a day as it’s kept when that’s as good as the plans", async () => {
+    await expect(metersOrPlans(read, { due: true, kept: true })).rejects.toThrow("Nothing metered");
   });
 });

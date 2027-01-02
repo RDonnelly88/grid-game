@@ -438,6 +438,22 @@ export async function fetchUnits(
   return out;
 }
 
+/**
+ * Reads a day from its meters once they're due, or from its plans before that. Some days' readings never come, and
+ * then the plans do instead, unless what's already kept for the day is as good.
+ */
+export async function metersOrPlans<T>(
+  read: (metered: boolean) => Promise<T>,
+  { due, kept }: { due: boolean; kept: boolean },
+) {
+  try {
+    return await read(due);
+  } catch (error) {
+    if (!due || kept) throw error;
+    return read(false);
+  }
+}
+
 const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
 
 /** Puts units together into the stations they're part of. What a station uses itself isn't something it generated, but what a store uses to fill up is kept, below nothing. */

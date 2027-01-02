@@ -28,7 +28,7 @@ export function Outcome({
 }) {
   return (
     <motion.section
-      aria-label="How your call went"
+      aria-label="Your result"
       initial={fresh ? { scale: 0.9, opacity: 0 } : false}
       animate={{ scale: 1, opacity: 1 }}
       transition={POP}
@@ -39,13 +39,13 @@ export function Outcome({
       >
         <ul className="flex flex-col gap-2">
           <li>
-            <strong>Wind: {num(r.wind)} GWh.</strong> You said {num(call.wind)}, so you were{" "}
-            {num(r.windOff)} out. That’s {r.windPoints} points. The forecast was{" "}
+            <strong>Wind: {num(r.wind)} GWh.</strong> You guessed {num(call.wind)}, which was{" "}
+            {num(r.windOff)} out, for {r.windPoints} points. The forecast was{" "}
             {num(Math.abs(r.forecast - r.wind))} out.
           </li>
           <li>
-            <strong>Price: {pounds(r.price)} a MWh.</strong> You said {pounds(call.price)}, so you
-            were {pounds(r.priceOff)} out. That’s {r.pricePoints} points.
+            <strong>Price: {pounds(r.price)} a MWh.</strong> You guessed {pounds(call.price)}, which
+            was {pounds(r.priceOff)} out, for {r.pricePoints} points.
           </li>
           <li>{why(before, day)}</li>
         </ul>

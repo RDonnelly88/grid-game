@@ -16,7 +16,14 @@
 import postgres from "postgres";
 
 import type { Fetched } from "@/lib/day";
-import { fetchDay, fetchUnits, inStations, unitListings, type Unit } from "@/lib/elexon";
+import {
+  fetchDay,
+  fetchUnits,
+  inStations,
+  metersOrPlans,
+  unitListings,
+  type Unit,
+} from "@/lib/elexon";
 import { soldAndFilled, type Listed } from "@/lib/station";
 
 const FIRST = "2025-12-30";
@@ -51,6 +58,8 @@ type Due = {
   held: boolean;
   metered: boolean;
   corrected: boolean;
+  /** Whether what's kept for it has anything charging */
+  filling: boolean;
 };
 
 /** A day's rows, one to a station, leaving out any that did nothing at all. */
@@ -132,9 +141,9 @@ try {
       from (select distinct on (date) date, day from gridgame.days order by date, fetched_at desc) d
       left join gridgame.station_days s using (date) group by d.date, d.day
     ) x where not held or (age >= ${METERED} and not metered) or (age >= ${CORRECTED} and not corrected) or not filling order by date desc limit ${AT_ONCE}`;
-  await each("Stations", wanted, async ({ date, day, age, held }) => {
-    const save = async (metered: boolean) => {
-      const made = together(
+  await each("Stations", wanted, async ({ date, day, age, held, filling }) => {
+    const read = async (metered: boolean) =>
+      together(
         date,
         day,
         await fetchUnits(
@@ -145,17 +154,10 @@ try {
         ),
         stations,
       );
-      await sql`
+    const made = await metersOrPlans(read, { due: age >= METERED, kept: held && filling });
+    await sql`
         insert into gridgame.station_days (date, station, mw, down, up, down_paid, up_paid, mwh, earned, most, about)
         select * from jsonb_to_recordset(${sql.json(made)}) as r (date date, station smallint, mw smallint[], down smallint[], up smallint[], down_paid integer, up_paid integer, mwh numeric, earned numeric, most smallint, about boolean)`;
-    };
-    try {
-      await save(age >= METERED);
-    } catch (error) {
-      if (held || age < METERED) throw error;
-      // The plans will do until the meters are in
-      await save(false);
-    }
   });
 } catch (error) {
   // Only the message, never the error itself, which can carry the connection string

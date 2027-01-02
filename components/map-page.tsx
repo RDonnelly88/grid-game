@@ -18,7 +18,7 @@ import { num, pounds } from "@/lib/units";
 
 /** What was going on in one half hour. */
 const during = (d: Pick<Day, "made" | "price">, at: number) =>
-  `${num(d.made.wind[at], 1)} GW of wind, ${num(d.made.gas[at], 1)} GW of gas, and ${pounds(d.price[at])} a MWh.`;
+  `${num(d.made.wind[at], 1)} GW of wind, ${num(d.made.gas[at], 1)} GW of gas, ${pounds(d.price[at])} a MWh.`;
 
 function Today({
   days,
@@ -45,7 +45,7 @@ function Today({
     <>
       <p className="font-semibold" role={then === null ? "status" : undefined}>
         At {then === null ? timeOf(live.at) : clock(then)}: {during(live, then ?? last)}
-        {stale && " That’s the last we heard."}
+        {stale && " This is the latest we have."}
       </p>
       <StationMap days={days} day={live} live={live} play={play} looking={looking} show={show} />
     </>
@@ -59,10 +59,10 @@ function Now({ days, looking, show }: { days: Day[]; looking: Looking; show: Sho
   }
   return (
     <Waiting
-      failed={isError && "Elexon’s not picking up. The days that have been are all still here."}
+      failed={isError && "Can’t reach Elexon. You can still look at past days."}
       onAgain={() => void refetch()}
     >
-      Ringing round every power station…
+      Loading every power station…
     </Waiting>
   );
 }
@@ -85,13 +85,13 @@ function OneDay({
         {dayName(day.date)}
         {at !== null && show !== "earned"
           ? ` at ${clock(at)}: ${during(day, at)}`
-          : `: ${num(gwh(day, "wind"))} GWh of wind, and ${pounds(average(day))} a MWh.`}{" "}
+          : `: ${num(gwh(day, "wind"))} GWh of wind, ${pounds(average(day))} a MWh.`}{" "}
         <Link
           href="/charts"
           onClick={() => look({ span: "day", date: day.date })}
           className="underline underline-offset-2"
         >
-          See its charts
+          See the day’s charts
         </Link>
       </p>
       <StationMap
@@ -127,7 +127,7 @@ export function MapPage() {
     <main className={WIDE}>
       <PageHead
         title="Map"
-        help="Every big power station in Britain: what it generated, what it earned for it, and when it was told to stop. Tap a circle to see what it was up to."
+        help="Britain’s large power stations: what each one generated, what it earned and when it was turned up or down. Tap a circle for details."
       />
       <WithDays>{(days) => <Stations days={days} />}</WithDays>
     </main>

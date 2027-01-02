@@ -7,6 +7,7 @@ import { aDayOfItsOwn } from "./days";
 
 const { all: stations } = JSON.parse(readFileSync("public/days/stations.json", "utf8")) as Stations;
 const farm = stations.find((s) => s.kind === "wind")!;
+const battery = stations.find((s) => s.kind === "battery")!;
 
 test.beforeEach(async ({ page }) => {
   await aDayOfItsOwn(page);
@@ -37,29 +38,31 @@ test("charts the power, the price and the batteries, for today, a day and the ye
   for (const span of ["Today so far", "A day", "The year"]) {
     await page.getByRole("button", { name: span, exact: true }).click();
     for (const chart of [
-      "What generated the power, GW",
-      "What power cost, £ a MWh",
+      "Generation by source, GW",
+      "Price, £ a MWh",
       "Batteries and pumped hydro, GW",
-      "What the grid told them to change, GW",
+      "Turned up and down by NESO, GW",
     ]) {
       await expect(
         page.getByRole("figure").filter({ hasText: chart }).getByRole("img"),
         `${chart} over ${span}`,
       ).toBeVisible();
     }
-    for (const title of ["What each MWh earned", "What balancing cost"]) {
+    for (const title of ["Average price earned (GWA)", "Cost of balancing"]) {
       await expect(page.getByRole("heading", { name: title }), `${title}, ${span}`).toBeVisible();
     }
   }
 });
 
-test("shows wind, sun and the duck against the price", async ({ page }) => {
+test("shows wind, solar and the duck curve against the price", async ({ page }) => {
   await page.goto("/why");
-  for (const name of ["Wind", "Sun"]) {
+  for (const name of ["Wind", "Solar"]) {
     const most = page.getByRole("group", { name, exact: true }).getByRole("button").last();
     await most.click();
     await expect(most).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText(/% of the time\. Half of those were between/)).toBeVisible();
+    await expect(
+      page.getByText(/% of the year\. In half of that time the price was between/),
+    ).toBeVisible();
     await most.click();
   }
   await page
@@ -67,10 +70,10 @@ test("shows wind, sun and the duck against the price", async ({ page }) => {
     .getByRole("button", { name: "Nuclear" })
     .click();
   await expect(
-    page.getByRole("img", { name: /^Nuclear over the year, from its most to its least/ }),
+    page.getByRole("img", { name: /^Nuclear over the year, sorted from highest to lowest/ }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "As the year went" }).click();
-  await expect(page.getByRole("img", { name: /^Nuclear through the year/ })).toBeVisible();
+  await page.getByRole("button", { name: "By date" }).click();
+  await expect(page.getByRole("img", { name: /^Nuclear by week through the year/ })).toBeVisible();
   const duck = page.getByRole("img", { name: /^An average day in/ });
   const before = await duck.getAttribute("aria-label");
   await page.getByRole("slider", { name: "An average day in" }).press("End");
@@ -81,17 +84,27 @@ test("explains the market, and what buying early and a contract would do", async
   await page.goto("/why");
   const parts = page.getByRole("navigation", { name: "What’s explained" });
   await parts.getByRole("link", { name: "The market" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How power’s bought and sold");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How power is bought and sold");
 
   const paid = page.getByRole("img", { name: /^What a supplier would have paid each month/ });
   await page.getByRole("slider", { name: "Bought early" }).press("End");
   // Bought all at the one price, every month costs the same
   await expect(paid).toHaveAccessibleName(/from £(\d+) to £\1\./);
 
-  await page.getByRole("slider", { name: "Agreed price" }).press("Home");
+  await page.getByRole("slider", { name: "Strike price" }).press("Home");
   await expect(page.getByText("Paid back", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^Solar: / }).click();
-  await expect(page.getByRole("img", { name: /against an agreed price of £65/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /against a strike price of £65/ })).toBeVisible();
+
+  const figure = async (name: string) => {
+    const shown = page.getByRole("definition").filter({
+      has: page.locator(`xpath=preceding-sibling::dt[.="${name}"]`),
+    });
+    return Number((await shown.innerText()).match(/£([\d.]+)/)![1]);
+  };
+  // To the penny, so anybody adding them up gets the same
+  const ended = (await figure("Sold for")) - (await figure("Paid back"));
+  expect(await figure("Ended up with")).toBeCloseTo(ended, 5);
 });
 
 test("explains balancing, on the biggest day for it and on what stations ask for", async ({
@@ -102,14 +115,14 @@ test("explains balancing, on the biggest day for it and on what stations ask for
     page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Why" }),
   ).toHaveAttribute("aria-current", "true");
   await expect(
-    page.getByRole("figure").filter({ hasText: "What the grid told them" }).getByRole("img"),
+    page.getByRole("figure").filter({ hasText: "Turned up and down by NESO" }).getByRole("img"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "To generate more" }).click();
+  await page.getByRole("button", { name: "Turning up" }).click();
   await expect(
-    page.getByRole("img", { name: /^What stations got a MWh to generate more/ }),
+    page.getByRole("img", { name: /^What stations were paid a MWh to turn up/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("img", { name: /^What gas plants got for generating more/ }),
+    page.getByRole("img", { name: /^What gas plants were paid to turn up/ }),
   ).toBeVisible();
 });
 
@@ -146,21 +159,41 @@ test("says the same things about a station for today, a day and the year", async
   await page.goto("/map");
   for (const span of ["Today so far", "A day", "The year"]) {
     await page.getByRole("button", { name: span, exact: true }).click();
-    await page.getByLabel("Find one").selectOption({ label: farm.name });
+    await page.getByLabel("Find a station").selectOption({ label: farm.name });
     const card = page.getByRole("region", { name: farm.name });
-    for (const stat of ["Generated", "Earned (GWA)", "Told to generate less", "Asked for more"]) {
+    for (const stat of ["Generated", "GWA", "Turned down", "Turned up"]) {
       await expect(
         card.getByRole("term").filter({ hasText: stat }),
         `${stat}, ${span}`,
       ).toHaveCount(1);
     }
-    for (const part of ["Roughly what it took in", "What it’s paid to stop"]) {
+    for (const part of ["Estimated income", "What it’s paid to turn down"]) {
       await expect(card.getByRole("region", { name: part }), `${part}, ${span}`).toBeVisible();
     }
     await expect(
-      card.getByRole("figure").filter({ hasText: "What it generated" }),
+      card.getByRole("figure").filter({ hasText: "Output" }),
       `Its chart, ${span}`,
     ).toBeVisible();
+  }
+});
+
+test("has a GWA for charging and one for discharging", async ({ page }) => {
+  await page.goto("/map");
+  await page.getByLabel("Find a station").selectOption({ label: battery.name });
+  const card = page.getByRole("region", { name: battery.name });
+  for (const span of ["A day", "The year"]) {
+    await page.getByRole("button", { name: span, exact: true }).click();
+    for (const stat of [/^Discharged/, /^Discharge GWA/, /^Charged/, /^Charge GWA/]) {
+      await expect(card.getByRole("term").filter({ hasText: stat }), `${stat}`).toHaveCount(1);
+    }
+  }
+  await expect(card.getByText("a MWh, discharge GWA less charge GWA")).toBeVisible();
+
+  await page.goto("/charts");
+  await page.getByRole("button", { name: "The year", exact: true }).click();
+  const earned = page.getByRole("region", { name: "Average price earned (GWA)" });
+  for (const way of ["Batteries, discharge", "Batteries, charge"]) {
+    await expect(earned.getByRole("listitem").filter({ hasText: way })).toContainText("£");
   }
 });
 
@@ -168,7 +201,7 @@ test("stays on the station that’s picked, whichever day it is", async ({ page 
   // One that would never be picked for being the biggest
   const small = stations.at(-1)!;
   await page.goto("/map");
-  await page.getByLabel("Find one").selectOption({ label: small.name });
+  await page.getByLabel("Find a station").selectOption({ label: small.name });
   const card = page.getByRole("region", { name: small.name });
   await expect(card).toBeVisible();
   for (const press of ["A day", "The day before", "The year", "Today so far"]) {
@@ -198,7 +231,7 @@ test("goes to the end of a chart when a pointer’s off the side of it", async (
 
 test("keeps the system price on from day to day", async ({ page }) => {
   await page.goto("/charts");
-  const button = page.getByRole("button", { name: "System price too" });
+  const button = page.getByRole("button", { name: "Show system price" });
   await button.click();
   await page.getByRole("button", { name: "A day", exact: true }).click();
   await page.getByRole("button", { name: "The day before" }).click();
@@ -236,7 +269,7 @@ test("keeps to the same day from the map to the charts", async ({ page }) => {
   await page.getByRole("button", { name: "A day", exact: true }).click();
   await page.getByRole("button", { name: "The day before" }).click();
   const date = await page.getByLabel("Which day").inputValue();
-  await page.getByRole("link", { name: "See its charts" }).click();
+  await page.getByRole("link", { name: "See the day’s charts" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Charts" })).toBeVisible();
   await expect(page.getByLabel("Which day")).toHaveValue(date);
 });

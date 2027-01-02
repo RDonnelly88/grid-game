@@ -36,7 +36,7 @@ export function Bands({
         <h3 className="display text-xl">{title}</h3>
         <p aria-live="polite" className="min-h-[4.75rem] text-[15px] text-muted">
           {on
-            ? `${num((100 * on.halves) / halves)}% of the time. Half of those were between ${pounds(on.low)} and ${pounds(on.high)}${on.under ? `, and ${num(on.under)} half hours were under nothing` : ""}.`
+            ? `${num((100 * on.halves) / halves)}% of the year. In half of that time the price was between ${pounds(on.low)} and ${pounds(on.high)}${on.under ? `, and ${num(on.under)} half hours were below £0` : ""}.`
             : note}
         </p>
       </figcaption>
@@ -87,7 +87,7 @@ export function Bands({
         ))}
       </motion.div>
       <p className="text-center text-[13px] text-muted">
-        How much of the power was {what === "wind" ? "wind" : "solar"}
+        Share of Britain’s power from {what === "wind" ? "wind" : "solar"}
       </p>
     </figure>
   );

@@ -12,8 +12,8 @@ export function WithDays({ children }: { children: (days: Day[]) => ReactNode })
   if (days) return children(days);
   return (
     <Card>
-      <Waiting failed={isError && "The days wouldn’t load."} onAgain={() => void refetch()}>
-        Fetching a year of weather…
+      <Waiting failed={isError && "The days didn’t load."} onAgain={() => void refetch()}>
+        Loading the past year…
       </Waiting>
     </Card>
   );

@@ -6,8 +6,8 @@ import { days } from "./days";
 const [first, second] = weeks(days).map((start) => days[start].date);
 
 async function playWeek(page: Page) {
-  for (let night = 1; night <= 7; night++) {
-    await expect(page.getByText(`Night ${night} of 7`)).toBeVisible();
+  for (let day = 1; day <= 7; day++) {
+    await expect(page.getByText(`Day ${day} of 7`)).toBeVisible();
     await page.getByRole("button", { name: "Lock it in" }).click();
   }
   await expect(page.getByText("Week done")).toBeVisible();
@@ -45,17 +45,17 @@ test("one that turns up in the middle of a week asks before giving it up", async
   await page.goto(`/week?week=${first}&beat=300`);
   await page.getByRole("button", { name: "Take it on" }).click();
   await page.getByRole("button", { name: "Lock it in" }).click();
-  await expect(page.getByText("Night 2 of 7")).toBeVisible();
+  await expect(page.getByText("Day 2 of 7")).toBeVisible();
 
   await page.goto(`/week?week=${second}&beat=400`);
   await expect(page.getByText("You’re part way through a week.")).toBeVisible();
   await page.getByRole("button", { name: "Keep my own week" }).click();
-  await expect(page.getByText("Night 2 of 7")).toBeVisible();
+  await expect(page.getByText("Day 2 of 7")).toBeVisible();
   await expect(page.getByText("of 300 to beat")).toBeVisible();
 
   // Once it's been answered it isn't asked again
   await page.reload();
-  await expect(page.getByText("Night 2 of 7")).toBeVisible();
+  await expect(page.getByText("Day 2 of 7")).toBeVisible();
 });
 
 test("one for a week that’s no longer kept says so", async ({ page }) => {

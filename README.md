@@ -23,27 +23,26 @@
 
 ---
 
-Once a day, say how windy Britain's going to be tomorrow and what power's going to cost. You've until midnight, and the
-real numbers come in the morning after it's over.
+A daily game: guess how much wind power Britain will generate tomorrow, and the average price. You have until midnight,
+and results come in the morning after the day is over.
 
-- **Play.** What's forecast, what it's been like lately, and your call on tomorrow. The last one's scored next to what
-  you'd have got for going with the forecast.
-- **Why.** What wind and sun do to the price, how power's bought and sold, and how the grid's kept in balance: hedging,
-  Contracts for Difference, who's paid to stop and why some ask for more than others. The charts are all from the past
-  year, and whatever isn't says where it's from.
-- **Map.** What every big power station's generating right now, on any day of the past year, or over all of it. Zoom in,
-  and tap one for what it generated, what it was told to change, roughly what it took in, and how its price to stop goes
-  with the market.
-- **Charts.** Where the power came from, what it cost, when the batteries and the pumped hydro filled up and emptied,
-  what the grid told everybody to change, and what each kind earned. They're the same for today, a day and the year.
+- **Play.** The wind forecast, recent prices and your guess for tomorrow. Your last guess is scored next to what the
+  forecast would have got.
+- **Why.** How wind and solar affect the price, how power is bought and sold, and how the grid is balanced. It covers
+  hedging, Contracts for Difference and why wind farms charge different amounts to turn down. The charts use the past
+  year's data, and everything else has a source.
+- **Map.** What every large power station is generating now, on any day of the past year, or over the whole year. Tap one
+  for its output, GWA, estimated income and how much it was turned up or down. Batteries and pumped hydro show charging
+  and discharging, with a GWA for each.
+- **Charts.** Generation, prices, storage, balancing and what each source earned. They're the same for today, a day and
+  the year.
 
-A wind turbine, the sun, a nuclear plant, a gas plant, a battery and a cable to the neighbours show what's going on
-without saying a word.
+A wind turbine, the sun, a nuclear plant, a gas plant, a battery and an interconnector show what each is doing.
 
-If tomorrow's too long to wait, `/week` plays seven real days in a row from the past year. **Beat my score** sends
-somebody else the same week, with the score to beat in the link.
+`/week` plays seven real days in a row from the past year. **Beat my score** makes a link to the same week, with the
+score to beat.
 
-There's no account, and calls and scores stay in the player's browser.
+There's no account. Guesses and scores are saved in the player's browser.
 
 ## Running it
 

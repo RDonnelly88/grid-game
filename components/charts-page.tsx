@@ -60,31 +60,30 @@ const Head = ({ title, says, more }: { title: string; says: string; more: string
     <p className="mt-1">
       {more}{" "}
       <Link href="/map" className="font-semibold underline underline-offset-2">
-        See it on the map
+        See this on the map
       </Link>
     </p>
   </div>
 );
 
 const Balancing = ({ lines }: { lines: string[] }) => (
-  <section aria-label="What balancing cost" className="flex flex-col gap-1.5">
-    <h2 className="display text-2xl">What balancing cost</h2>
+  <section aria-label="Cost of balancing" className="flex flex-col gap-1.5">
+    <h2 className="display text-2xl">Cost of balancing</h2>
     {lines.map((l) => (
       <p key={l}>
         <Rich>{l}</Rich>
       </p>
     ))}
     <p className="text-sm text-muted">
-      It pays for some help in other ways too, like having stations on standby, so its whole bill’s
-      bigger.
+      NESO also buys other services, such as keeping stations on standby, so its total bill is
+      higher.
     </p>
   </section>
 );
 
 /** What's usual is the average over the month up to it. */
 const usual = (days: Day[], at: number) => averageOver(days.slice(Math.max(0, at - 29), at + 1));
-const usually = (days: Day[], at: number) =>
-  `Over the 30 days to then it averaged ${pounds(usual(days, at))}.`;
+const usually = (days: Day[], at: number) => `The 30-day average was ${pounds(usual(days, at))}.`;
 
 function Today({ days }: { days: Day[] }) {
   const { data: live, isError, refetch } = useLive();
@@ -92,10 +91,10 @@ function Today({ days }: { days: Day[] }) {
   if (!live) {
     return (
       <Waiting
-        failed={isError && "Elexon’s not picking up. The days that have been are all still here."}
+        failed={isError && "Can’t reach Elexon. You can still look at past days."}
         onAgain={() => void refetch()}
       >
-        Fetching today so far…
+        Loading today…
       </Waiting>
     );
   }
@@ -104,11 +103,11 @@ function Today({ days }: { days: Day[] }) {
       <Head
         title={dayName(live.date)}
         says={`${headline(live, usual(days, days.length - 1))}, so far`}
-        more={`As of ${timeOf(live.at)}${isError ? ", which is the last we heard" : ""}. ${standfirst([live])} ${usually(days, days.length - 1)}`}
+        more={`As of ${timeOf(live.at)}${isError ? ", the latest we have" : ""}. ${standfirst([live])} ${usually(days, days.length - 1)}`}
       />
       <Played day={live} told={told} whole="today so far" />
       <Earned over={[live]} days={[...days, live]} ring={live.date} />
-      <Balancing lines={gridSays([live], "So far today")} />
+      <Balancing lines={gridSays([live], "So far today,")} />
       <Numbers days={[live]} name="Today so far" />
     </>
   );
@@ -127,7 +126,7 @@ function OneDay({ days, at }: { days: Day[]; at: number }) {
       />
       <Played key={day.date} day={day} told={told} whole="the day" />
       <Earned over={[day]} days={days} ring={day.date} />
-      <Balancing lines={gridSays([day], "Over the day")} />
+      <Balancing lines={gridSays([day], "Over the day,")} />
       <Numbers days={[day]} name="The day" />
     </>
   );
@@ -150,18 +149,18 @@ function AllYear({ days: all }: { days: Day[] }) {
         onDay={(date) => look({ span: "day", date })}
       />
       <Earned over={days} days={days} ring={null} />
-      <Balancing lines={gridSays(days, "Over the year")} />
+      <Balancing lines={gridSays(days, "Over the year,")} />
       <Numbers days={days} name="The year" />
     </>
   );
 }
 
 const COUNTED = [
-  "**Wind** is the farms that are metered nationally. Smaller ones feed the local network, and generate getting on for a quarter as much again.",
-  "**Solar** is an estimate, as nobody meters every roof. It does count the roofs.",
-  "**From abroad** is what came in down the cables, less what went out.",
-  "**Batteries** are the big ones, which are on the map too. Smaller ones are in with the rest.",
-  "**The rest** is mostly wood pellets, with some hydro.",
+  "**Wind** covers wind farms metered nationally. Smaller ones on local networks generate nearly a quarter as much again.",
+  "**Solar** is an estimate that includes rooftop panels.",
+  "**Imports** are net: power coming in through the interconnectors, less power going out.",
+  "**Batteries** covers the large ones shown on the map. Smaller ones are counted under “Other”.",
+  "**Other** is mostly biomass, with some hydro.",
 ];
 
 /** What generated the power, what was stored, and what it all cost. */
@@ -170,7 +169,7 @@ export function ChartsPage() {
     <main className={MAIN}>
       <PageHead
         title="Charts"
-        help="Where Britain’s power came from, what the batteries did and what it cost: today so far, any day, or the whole year."
+        help="Generation, prices, storage and balancing for today, any day or the whole year."
       />
       <WithDays>{(days) => <Charts days={days} />}</WithDays>
     </main>
@@ -193,7 +192,7 @@ function Charts({ days }: { days: Day[] }) {
         <WhichPrice />
         <details className="rounded-xl bg-soft px-4 py-1 text-[15px]">
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">
-            What’s counted?
+            What’s included
           </summary>
           <ul className="flex flex-col gap-1.5 pb-3">
             {COUNTED.map((l) => (

@@ -402,13 +402,15 @@ function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Gro
   const items =
     show === "moved"
       ? [
-          { ink: LESS, name: "Told to generate less" },
-          { ink: MORE, name: "Asked to generate more" },
+          { ink: LESS, name: "Turned down" },
+          { ink: MORE, name: "Turned up" },
         ]
       : STEPS;
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
-      {show === "earned" && <li className="w-full font-semibold">Next to the average price</li>}
+      {show === "earned" && (
+        <li className="w-full font-semibold">Compared with the average price</li>
+      )}
       {items.map((s) => (
         <li key={s.name} className="flex items-center gap-2">
           <span aria-hidden className="size-3.5 rounded-full" style={{ background: s.ink }} />
@@ -423,15 +425,15 @@ function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Gro
 function inShort({ now }: Seen, show: Show) {
   if (show === "made") return `Generated ${energy(now.gwh)}`;
   if (show === "earned") {
-    return now.gwa === null ? "Nothing to earn on" : `${pounds(now.gwa)} a MWh`;
+    return now.gwa === null ? "No output" : `${pounds(now.gwa)} a MWh`;
   }
   const all = [
-    { gwh: now.down, way: "less" },
-    { gwh: now.up, way: "more" },
+    { gwh: now.down, way: "down" },
+    { gwh: now.up, way: "up" },
   ].filter((m) => m.gwh >= WORTH_SAYING);
   return all.length
-    ? `Told to generate ${all.map((m) => `${energy(m.gwh)} ${m.way}`).join(", ")}`
-    : "Wasn’t told to change";
+    ? `Turned ${all.map((m) => `${m.way} ${energy(m.gwh)}`).join(", ")}`
+    : "Not turned up or down";
 }
 
 /** Which one's picked, at the foot of the screen where its card's too far down to see. */
@@ -447,8 +449,7 @@ const Found = ({ s, says, onMore }: { s: Seen; says: string; onMore: () => void 
       <span className="tabular-nums">{says}</span>
     </p>
     <Quiet className="shrink-0 px-3" onClick={onMore}>
-      See more
-      <ArrowDown className="size-4" aria-hidden />
+      Details <ArrowDown className="size-4" aria-hidden />
     </Quiet>
   </div>
 );
@@ -457,28 +458,28 @@ const Found = ({ s, says, onMore }: { s: Seen; says: string; onMore: () => void 
 
 const LISTS: Record<Show, { name: string; by: (s: Seen) => number; says: (s: Seen) => string }[]> =
   {
-    made: [{ name: "Generated the most", by: (s) => s.now.gwh, says: (s) => energy(s.now.gwh) }],
+    made: [{ name: "Highest output", by: (s) => s.now.gwh, says: (s) => energy(s.now.gwh) }],
     earned: [
       {
-        name: "Earned the most a MWh",
+        name: "Highest GWA",
         by: (s) => s.now.gwa ?? 0,
         says: (s) => pounds(s.now.gwa ?? 0),
       },
       {
-        name: "Earned the least",
+        name: "Lowest GWA",
         by: (s) => -(s.now.gwa ?? 0),
         says: (s) => pounds(s.now.gwa ?? 0),
       },
     ],
     moved: [
       {
-        name: "Told to generate less",
+        name: "Turned down the most",
         by: (s) => s.now.down,
         says: (s) =>
           `${energy(s.now.down)} at ${pounds(pricedAt(s.now.down, s.now.downPaid) ?? 0)}`,
       },
       {
-        name: "Asked for more",
+        name: "Turned up the most",
         by: (s) => s.now.up,
         says: (s) => `${energy(s.now.up)} at ${pounds(pricedAt(s.now.up, s.now.upPaid) ?? 0)}`,
       },
@@ -492,12 +493,12 @@ const counts = (s: Seen, show: Show, day: boolean) =>
 const COLUMNS = [
   "Output, GWh",
   "GWA",
-  "Told less, GWh",
-  "Price of less",
-  "Told more, GWh",
-  "Price of more",
-  "At the market price",
-  "For balancing",
+  "Turned down, GWh",
+  "Price to turn down",
+  "Turned up, GWh",
+  "Price to turn up",
+  "Market income",
+  "Balancing income",
 ];
 const priced = (gwh: number, paid: number) => {
   const at = pricedAt(gwh, paid);
@@ -620,12 +621,12 @@ function Lists({
 /** What's on the map, in a line or two. */
 const explained = (show: Show, at: number | null, avg: number, over: string) => {
   if (show === "made") {
-    return `The bigger the circle, the more it ${at === null ? "generated" : "was generating"}. A hollow one’s filling up.`;
+    return `Bigger circles ${at === null ? "generated" : "were generating"} more. ${at === null ? "" : "Hollow ones were charging."}`.trim();
   }
   if (show === "earned") {
-    return `The GWA is the average price each station got ${over}, counting each half hour by how much it generated in it. We count them all at the market price, so what sets them apart is when they generate. The average was ${pounds(avg)}.`;
+    return `GWA is the average market price ${over}, weighted by how much each station generated in each half hour. The plain average was ${pounds(avg)}.`;
   }
-  return "Who the National Energy System Operator told to turn down, and who it asked to generate more, often because the wires in between were full. Each station names its own price for it, so they’re all different. A minus is what the station paid back.";
+  return "Stations that the National Energy System Operator (NESO) turned up or down, often because the power lines between them were full. Each station sets its own price. A minus means the station paid NESO.";
 };
 
 /** Every big power station, on the day or over the year, and what each was up to. */
@@ -658,11 +659,11 @@ export function StationMap({
   if (lost || missing || (day && found === null)) {
     return (
       <div className="rounded-xl bg-soft px-4 py-3">
-        <p className="font-bold">No map for this one</p>
+        <p className="font-bold">No map for this day</p>
         <p>
           {lost || !day
-            ? "It wouldn’t load. Try the page again."
-            : "Elexon hasn’t got what each station generated that day. The days either side are fine."}
+            ? "It didn’t load. Try refreshing the page."
+            : "Elexon has no station data for this day."}
         </p>
       </div>
     );
@@ -673,7 +674,7 @@ export function StationMap({
         role="status"
         className="grid min-h-[60vw] place-items-center rounded-xl bg-soft px-4 py-3 sm:min-h-[400px]"
       >
-        Finding everyone on the map…
+        Loading the map…
       </p>
     );
   }
@@ -789,20 +790,20 @@ export function StationMap({
           )}
           <p className="text-sm text-muted max-lg:order-1">
             <span className="pointer-coarse:hidden">Hold Ctrl and scroll to zoom.</span>
-            <span className="hidden pointer-coarse:inline">Pinch to zoom.</span> Drag to move about.
+            <span className="hidden pointer-coarse:inline">Pinch to zoom.</span> Drag to move.
           </p>
           {planned && (
             <p className="rounded-xl bg-soft px-4 py-3 text-[15px] max-lg:order-1">
-              <strong>Near enough, not exact.</strong> Every station has to say what it’s about to
-              generate. This is that, plus what the grid’s told it to change. The meters take about
-              a week to be read{live ? "" : ", and then they’ll be used instead"}.
+              <strong>These are estimates.</strong> They’re based on each station’s plans and any
+              changes NESO asked for. Meter readings take about a week
+              {live ? "" : ", and will replace these"}.
             </p>
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center gap-2">
             <label htmlFor={find} className="shrink-0 font-semibold">
-              Find one
+              Find a station{" "}
             </label>
             <select
               id={find}
@@ -821,7 +822,7 @@ export function StationMap({
           </div>
           {!shown.length && (
             <p role="status" className="rounded-xl bg-soft px-4 py-3">
-              Everything’s switched off. Press one of the kinds by the map to bring it back.
+              Nothing is selected. Turn a type back on with the buttons by the map.
             </p>
           )}
           <div ref={card} className="scroll-mt-4">
@@ -856,9 +857,8 @@ export function StationMap({
       </div>
       <Table seen={shown} by={LISTS[show][0].by} />
       <p className="text-sm text-muted">
-        These are the stations that sell straight into the national market. Rooftop solar and most
-        smaller sites don’t, so they’re not here. What they earned is before any contract or
-        subsidy.
+        The map shows stations that trade on the national market, so rooftop solar and most smaller
+        sites aren’t included. Income doesn’t include contracts or subsidies.
       </p>
     </div>
   );
