@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CAST, amount, blowOf, doing } from "@/lib/cast";
+import { CAST, amount, blowOf, doing, siteDoing } from "@/lib/cast";
 import { BRITAIN, MAP } from "@/lib/coast";
 import {
   MADE,
@@ -21,6 +21,7 @@ import {
   type Made,
 } from "@/lib/day";
 import { fetchForecast, fetchUnits, inStations, toldIn } from "@/lib/elexon";
+import { REST, merit } from "@/lib/merit";
 import {
   KIND_NAMES,
   dayTotals,
@@ -146,6 +147,33 @@ describe("the days", () => {
     const over = flowsOver([day]);
     expect([over.from.battery, over.to.battery]).toEqual([[0.75], [0.75]]);
     expect(gwh(day, "battery")).toBe(0.75);
+  });
+});
+
+describe("the merit order", () => {
+  const { steps, demand, free, windy } = merit(days);
+
+  it("has a step for every GW from the first to the last, with every source in each", () => {
+    expect(steps.map((s) => s.gw)).toEqual(steps.map((_, i) => steps[0].gw + i));
+    for (const s of steps) {
+      expect(REST.reduce((n, m) => n + s.from[m], 0)).toBeCloseTo(s.gw, 6);
+      expect(Math.min(...Object.values(s.from))).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("goes up as more's needed, in round numbers", () => {
+    for (const [i, s] of steps.entries()) {
+      expect(s.price % 10).toBe(0);
+      if (i) expect(s.price).toBeGreaterThanOrEqual(steps[i - 1].price);
+    }
+    expect(steps[steps.length - 1].price).toBeGreaterThan(steps[0].price * 1.5);
+  });
+
+  it("starts somewhere on the curve, whichever year it is", () => {
+    const needed = Math.round(demand) - Math.round(free);
+    expect(steps.some((s) => s.gw === needed)).toBe(true);
+    expect(windy).toBeGreaterThan(0);
+    expect(windy).toBeLessThan(1);
   });
 });
 
@@ -411,6 +439,21 @@ describe("the picture", () => {
     expect([1, 6, 10, 20].map(blowOf)).toEqual(["calm", "light", "breezy", "gale"]);
   });
 
+  it("works gas harder the more of the power it is", () => {
+    const gas = (gw: number) => doing(half({ gas: gw, wind: 20 - gw }), 0).gas;
+    expect([1, 3, 6, 12].map(gas)).toEqual(["off", "low", "some", "hard"]);
+  });
+
+  it("has each site's character do what the site's doing", () => {
+    const at = (mw: number, whole = false) => siteDoing({ mw, most: 100 }, whole);
+    expect([0, 20, 50, 90].map((mw) => at(mw).work)).toEqual(["off", "low", "some", "hard"]);
+    expect([0, 20, 50, 90].map((mw) => at(mw).blow)).toEqual(["calm", "light", "breezy", "gale"]);
+    expect([0, 50, -50].map((mw) => at(mw).store)).toEqual(["resting", "emptying", "filling"]);
+    // Over a day it's been both, however little that averages out at
+    expect([0, 2].map((mw) => at(mw, true).store)).toEqual(["resting", "both"]);
+    expect(siteDoing({ mw: 0, most: 0 }, true)).toMatchObject({ work: "off", sun: "set" });
+  });
+
   it("has a real amount under everybody, every day", () => {
     for (const d of days) {
       for (const who of CAST) {
@@ -418,8 +461,6 @@ describe("the picture", () => {
           expect(Number.isFinite(amount(d, who, at).n), `${who} on ${d.date}`).toBe(true);
         }
       }
-      expect(doing(d, 0).gas).toBeGreaterThanOrEqual(0);
-      expect(doing(d, 0).gas).toBeLessThanOrEqual(1);
     }
   });
 });

@@ -3,9 +3,11 @@
 import { Bands } from "@/components/bands";
 import { DuckCurve } from "@/components/duck";
 import { DurationCurves } from "@/components/duration";
+import { MeritOrder } from "@/components/merit";
 import { Scene } from "@/components/scene";
 import { Next, Part, WhyFrame } from "@/components/why-frame";
 import { average, dayName, gwh, type Day } from "@/lib/day";
+import { merit } from "@/lib/merit";
 import { num, pounds } from "@/lib/units";
 import { bands, ducks, windiestAndCalmest } from "@/lib/why";
 
@@ -30,20 +32,35 @@ const Postcard = ({ day, name }: { day: Day; name: string }) => (
 function Reasons({ days }: { days: Day[] }) {
   const [windiest, calmest] = windiestAndCalmest(days);
   const [wind, solar] = [bands(days, "wind"), bands(days, "solar")];
+  const order = merit(days);
   const most = Math.max(...[...wind, ...solar].map((b) => b.price));
   return (
     <>
       <Part
-        title="How the price is set"
+        title="The merit order"
         says={
-          <p>
-            Power plants are used in order of cost, cheapest first. Wind and solar have no fuel to
-            pay for, so they go first. In the day-ahead auction, the last one needed sets the price
-            for everyone, and that is often a gas plant. On a windy day fewer gas plants are needed,
-            so the price falls.
-          </p>
+          <>
+            <p>
+              Power plants are used in order of what they cost to run, cheapest first. That’s called
+              the <strong>merit order</strong>. Wind and solar have no fuel to pay for, so they go
+              first. Gas plants have to buy their fuel, so they come near the end.
+            </p>
+            <p>
+              In the day-ahead auction, the last one needed sets the price for everyone, and that is
+              often a gas plant. When it’s windy, less is needed from the expensive end and the
+              price falls. When demand goes up, more is needed and the price goes up with it. Move
+              the sliders to see both.
+            </p>
+          </>
         }
       >
+        <MeritOrder merit={order} />
+        <p className="text-sm text-muted">
+          <strong>The prices here are only indicative.</strong> They’re rounded from what power
+          averaged over the past year, and aren’t what any site charges. The GW are averages for the
+          year, and demand includes exports and charging.
+        </p>
+        <p>These are the windiest and calmest days of the year, and what power cost on each.</p>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <Postcard day={windiest} name="Windiest day" />
           <Postcard day={calmest} name="Calmest day" />

@@ -80,6 +80,22 @@ test("shows wind, solar and the duck curve against the price", async ({ page }) 
   await expect(duck).not.toHaveAttribute("aria-label", before!);
 });
 
+test("more wind brings the price down the merit order, and more demand takes it up", async ({
+  page,
+}) => {
+  await page.goto("/why");
+  const order = page.getByRole("img", { name: /^The merit order, with indicative prices/ });
+  const price = async () =>
+    Number(/about £(\d+)/.exec((await order.getAttribute("aria-label")) ?? "")?.[1]);
+  const usual = await price();
+  expect(usual).toBeGreaterThan(0);
+  await page.getByRole("slider", { name: "Wind and solar" }).press("End");
+  await expect.poll(price).toBeLessThan(usual);
+  await page.getByRole("slider", { name: "Wind and solar" }).press("Home");
+  await page.getByRole("slider", { name: "Demand" }).press("End");
+  await expect.poll(price).toBeGreaterThan(usual);
+});
+
 test("explains the market, and what buying early and a contract would do", async ({ page }) => {
   await page.goto("/why");
   const parts = page.getByRole("navigation", { name: "What’s explained" });

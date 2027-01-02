@@ -1,5 +1,6 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
+import { Badge } from "@/components/badge";
 import { cn } from "@/lib/cn";
 
 export const MAIN = "mx-auto w-full max-w-[760px] px-4 pt-6 pb-14";
@@ -56,6 +57,11 @@ export const Waiting = ({
 }) => (
   <div className="grid min-h-[50vh] place-items-center rounded-xl bg-soft px-4 py-3 text-center">
     <div>
+      {!failed && (
+        <svg viewBox="-17 -17 34 34" aria-hidden className="mx-auto mb-2 size-12">
+          <Badge kind="wind" part={1} ink="var(--chart)" behind="none" />
+        </svg>
+      )}
       <p role="status">{failed || children}</p>
       {failed && (
         <Quiet className="mt-3" onClick={onAgain}>

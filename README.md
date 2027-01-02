@@ -28,9 +28,9 @@ and results come in the morning after the day is over.
 
 - **Play.** The wind forecast, recent prices and your guess for tomorrow. Your last guess is scored next to what the
   forecast would have got.
-- **Why.** How wind and solar affect the price, how power is bought and sold, and how the grid is balanced. It covers
-  hedging, Contracts for Difference and why wind farms charge different amounts to turn down. The charts use the past
-  year's data, and facts and figures from anywhere else have their source listed.
+- **Why.** How wind and solar affect the price, where everything comes in the merit order, how power is bought and sold,
+  and how the grid is balanced. It covers hedging, Contracts for Difference and why wind farms charge different amounts
+  to turn down. The charts use the past year's data, and facts and figures from anywhere else have their source listed.
 - **Map.** What every large wind farm, power plant and battery is generating now, on any day of the past year, or over
   the whole year. Tap one for its output, GWA, estimated income and how much it was turned up or down. Batteries and
   pumped hydro show charging and discharging, with a GWA for each.
@@ -71,6 +71,7 @@ npm run artifact    # the game as one page with its days beside it, in dist/
 | `lib/day.ts`, `lib/station.ts`            | What a day and a site are, and the sums on them. The code calls a site a station         |
 | `lib/cast.ts`, `lib/story.ts`             | How the characters look, and what there is to say about a day, worked out from the day   |
 | `lib/why.ts`, `lib/market.ts`             | What wind and sun do to the price, and what buying early or a contract would do          |
+| `lib/merit.ts`                            | The merit order, with roughly what power costs along it                                  |
 | `lib/year.ts`, `lib/pattern.ts`           | Each site's year, and how a wind farm's turn-down price goes with the market price       |
 | `lib/view.ts`                             | Which part of the map's in view                                                          |
 | `lib/queries.ts`, `lib/api.ts`            | Everything the site asks for, through React Query                                        |

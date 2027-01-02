@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowDown, Expand, Minus, Pause, Play, Plus } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 
+import { Badge } from "@/components/badge";
 import type { Playing } from "@/components/charts";
 import { useLookingAt } from "@/components/looking";
 import { Ron } from "@/components/people";
@@ -14,7 +15,7 @@ import { BRITAIN, NEARBY } from "@/lib/coast";
 import { average, averageOver, clock, dayName, type Day } from "@/lib/day";
 import { SHOWS, look, type Show } from "@/lib/looking";
 import { useStationDay, useStations, useWholeYear } from "@/lib/queries";
-import { INK, WORTH_SAYING, fillingIn, pricedAt, seeAll, type Seen } from "@/lib/seen";
+import { INK, ON, WORTH_SAYING, fillingIn, pricedAt, seeAll, type Seen } from "@/lib/seen";
 import { KIND_NAMES, SITE_NAMES, type Live, type Priced, type StationKind } from "@/lib/station";
 import { STEPS, stepOf } from "@/lib/steps";
 import { energy, money, num, pounds } from "@/lib/units";
@@ -47,7 +48,6 @@ const SIZES = [
 
 const radius = (mw: number, show: Show) =>
   Math.sqrt(Math.abs(mw)) * (show === "moved" ? 1.35 : 0.92);
-const vane = "M-0.700 0C-2 -4 -1.400 -10 0 -15C1 -10 1.400 -4 0.700 0Z";
 /** The smallest anything's drawn, so it can be seen */
 const DOT = 2.2;
 /** How much smaller the circles are drawn as it gets closer. They grow on the screen, but slower than the land between them. */
@@ -58,13 +58,14 @@ function Mark({
   s,
   show,
   avg,
-  turns,
+  roomy,
   picked,
 }: {
   s: Seen;
   show: Show;
   avg: number;
-  turns: boolean;
+  /** Whether there's room in its circle for a picture of what it is */
+  roomy: boolean;
   picked: boolean;
 }) {
   const ring = (r: number) =>
@@ -102,10 +103,23 @@ function Mark({
   }
   if (Math.abs(s.mw) < 0.5) return still;
   const r = Math.max(DOT, radius(s.mw, show));
+  const badge = (size: number, ink: string, behind: string) =>
+    roomy && (
+      <g transform={`scale(${size / 17})`}>
+        <Badge
+          kind={s.kind}
+          part={Math.abs(s.mw) / s.most}
+          ink={ink}
+          behind={behind}
+          fills={s.mw < 0}
+        />
+      </g>
+    );
   if (s.mw < 0) {
     return (
       <>
         <circle r={r} className="fill-card" stroke={INK[s.kind]} strokeWidth="3.500" />
+        {badge(r * 0.85, INK[s.kind], "var(--card)")}
         {ring(r)}
       </>
     );
@@ -119,24 +133,7 @@ function Mark({
   return (
     <>
       <circle r={r} fill={fill} opacity="0.88" className="stroke-card" strokeWidth="1" />
-      {turns && (
-        <g transform={`scale(${r / 17})`}>
-          <g
-            className="blades"
-            style={
-              {
-                "--spin": `${(1.6 / Math.max(0.12, Math.min(1, s.mw / s.most))).toFixed(1)}s`,
-              } as CSSProperties
-            }
-          >
-            <circle r="15" fill="none" />
-            {[0, 120, 240].map((a) => (
-              <path key={a} d={vane} fill="#ffffff" transform={`rotate(${a})`} />
-            ))}
-          </g>
-          <circle r="1.800" fill="#ffffff" />
-        </g>
-      )}
+      {badge(r, show === "earned" ? "#ffffff" : ON[s.kind], fill)}
       {ring(r)}
     </>
   );
@@ -322,7 +319,8 @@ function Drawing({
               s={s}
               show={show}
               avg={avg}
-              turns={s.kind === "wind" && radius(s.mw, show) * scale * zoom > 7}
+              // Three blades can still be made out where nothing else can
+              roomy={radius(s.mw, show) * scale * zoom > (s.kind === "wind" ? 7 : 9)}
               picked={s.id === picked}
             />
           </g>
@@ -381,11 +379,14 @@ function Key({
             aria-pressed={!off.has(k)}
             onClick={() => onOff(k)}
             className={cn(
-              "flex min-h-11 items-center gap-2 rounded-lg border border-edge px-2.5 text-[15px] hover:bg-soft",
+              "flex min-h-11 items-center gap-1.5 rounded-lg border border-edge px-2 text-[15px] hover:bg-soft",
               off.has(k) && "line-through opacity-50",
             )}
           >
-            <span aria-hidden className="size-3.5 rounded-full" style={{ background: INK[k] }} />
+            <svg viewBox="-17 -17 34 34" aria-hidden className="size-5 shrink-0">
+              <circle r="17" fill={INK[k]} />
+              <Badge kind={k} part={0} ink={ON[k]} behind={INK[k]} />
+            </svg>
             {k === "battery" ? "Batteries" : KIND_NAMES[k]}
           </button>
         ))}

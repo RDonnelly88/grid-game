@@ -13,6 +13,7 @@ import {
   type Time,
 } from "@/components/frame";
 import { Paid } from "@/components/pattern";
+import { Portrait } from "@/components/portrait";
 import { cn } from "@/lib/cn";
 import { average, dayName, even, type Day } from "@/lib/day";
 import { look } from "@/lib/looking";
@@ -396,20 +397,23 @@ export function StationCard({
       className="flex flex-col gap-3 rounded-2xl border-2 px-4 py-3"
       style={{ borderColor: INK[s.kind] }}
     >
-      <div>
-        <h2 className="display text-2xl">{s.name}</h2>
-        <p className="text-[15px] text-muted">
-          {SITE_NAMES[s.kind]},{" "}
-          {t.gwh >= WORTH_SAYING
-            ? `${nth(rank.at)} of ${rank.of} by output${live ? " so far today" : ""}`
-            : `${t.gwh > 0 ? "hardly any" : "no"} output${live ? " so far today" : ""}`}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="display text-2xl">{s.name}</h2>
+          <p className="text-[15px] text-muted">
+            {SITE_NAMES[s.kind]},{" "}
+            {t.gwh >= WORTH_SAYING
+              ? `${nth(rank.at)} of ${rank.of} by output${live ? " so far today" : ""}`
+              : `${t.gwh > 0 ? "hardly any" : "no"} output${live ? " so far today" : ""}`}
+          </p>
+        </div>
+        <Portrait s={s} whole={at === null} />
       </div>
       <dl className="grid grid-cols-2 gap-2">
         <Stat
           name={`${store ? "Discharged" : "Generated"}${live ? " so far" : ""}${about}`}
           is={energy(t.gwh)}
-          more={`${num(s.flatOut * 100)}% load factor`}
+          more={`${num(s.flatOut * 100)}% capacity factor`}
         />
         <Stat
           name={store ? "Discharge GWA" : "GWA"}
@@ -481,7 +485,7 @@ export function StationCard({
         />
       )}
       <p className="text-sm text-muted">
-        Load factor is measured against its highest output in the past year, {num(s.most)} MW.{" "}
+        Capacity factor is measured against its highest output in the past year, {num(s.most)} MW.{" "}
         {s.near && " Its place on the map is approximate."}
       </p>
     </section>
