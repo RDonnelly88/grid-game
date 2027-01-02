@@ -115,6 +115,11 @@ then a meter reads far more than the site could ever give, and then its plan's u
 the time in `READ_SINCE` in `scripts/fetch.ts`, and the days from before it are read again the next morning. They go in
 beside what was there, and the newest counts.
 
+Each morning the same job looks through Elexon's list for units that aren't in `gridgame.stations`, and opens an issue
+naming any that could give 20 MW or more, or that look to be part of a site that's there. Each is only brought up once.
+Somebody has to say what it is and where, so it's added by hand. The next run of the job then gets its past year, and
+does the same for a site that's had its units changed.
+
 What's happening right now and tomorrow's forecast aren't in the database. `app/now` and `app/forecast` ask Elexon for
 them, and so does `app/since` for any day that's finished since the site was built, as yesterday's there before the
 morning's run is. Vercel keeps each answer for a while, so it's one set of requests however many people are looking.

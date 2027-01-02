@@ -170,8 +170,12 @@ async function read(databaseUrl: string, by?: string): Promise<{ at: string; fil
       and date >= (select max(date) from gridgame.days where fetched_at <= ${at}::timestamptz) - 365 order by date, fetched_at desc`;
     if (!fetched.length) fail("There aren't any days in the database.");
     const rows = await sql<Row[]>`
-      select date::text, station, mw, down, up, down_paid, up_paid, mwh::float, earned::float, most, about from gridgame.station_days s
-      where date >= ${fetched[0].day.date} and fetched_at = (select max(fetched_at) from gridgame.station_days x where x.date = s.date and x.fetched_at <= ${at}::timestamptz) order by date, station`;
+      select date::text, station, mw, down, up, down_paid, up_paid, mwh::float, earned::float, most, about from (
+        select distinct on (s.date, s.station) s.* from gridgame.station_days s
+        join (select date, max(fetched_at) as at from gridgame.station_days where not late and fetched_at <= ${at}::timestamptz group by date) g using (date)
+        where s.date >= ${fetched[0].day.date} and s.fetched_at <= ${at}::timestamptz and (s.fetched_at = g.at or (s.late and s.fetched_at > g.at))
+        order by s.date, s.station, s.fetched_at desc
+      ) newest where num_nonnulls(mw, down, up) > 0 or down_paid <> 0 or up_paid <> 0 order by date, station`;
     const listed = await sql<
       Placed[]
     >`select id, name, kind, lon::float, lat::float, near, units from gridgame.stations order by id`;
