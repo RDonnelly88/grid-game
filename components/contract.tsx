@@ -5,7 +5,7 @@ import { Fragment, useId, useState } from "react";
 import { Frame, Line, alongDays, stepped } from "@/components/frame";
 import { Slider } from "@/components/ui";
 import { Figures } from "@/components/why-frame";
-import { average, dayName, even, type Day } from "@/lib/day";
+import { EVENED, average, dayName, even, type Day } from "@/lib/day";
 import { withContract } from "@/lib/market";
 import { num, pounds, toThePenny } from "@/lib/units";
 
@@ -93,7 +93,7 @@ export function ContractChart({ days }: { days: Day[] }) {
       )}
       <figure>
         <figcaption className="mb-1 text-[15px]">
-          <span className="font-bold">Market price, £ a MWh, weekly average</span>
+          <span className="font-bold">Market price, £ a MWh{EVENED.heading}</span>
           <span className="flex flex-wrap gap-x-4">
             <Line className="h-3.5 rounded-[4px] bg-[var(--map-lowish)]">Topped up</Line>
             <Line className="h-3.5 rounded-[4px] bg-[var(--map-highish)]">Pays it back</Line>
@@ -101,7 +101,7 @@ export function ContractChart({ days }: { days: Day[] }) {
           </span>
           <span aria-live="polite" className="block min-h-[3rem] sm:min-h-[1.5rem]">
             {at !== null && on !== null
-              ? `${dayName(days[at].date)}: the price is ${pounds(on)}, so it ${gap >= 0 ? "gets a top-up of" : "pays back"} ${pounds(Math.abs(gap))}.`
+              ? `${dayName(days[at].date)}: the 7-day average is ${pounds(on)}, so it ${gap >= 0 ? "gets a top-up of" : "pays back"} ${pounds(Math.abs(gap))}.`
               : "Drag along the chart to see any day."}
           </span>
         </figcaption>

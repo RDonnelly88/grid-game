@@ -59,7 +59,7 @@ const Intro = () => (
     <h1 className="display text-4xl text-balance sm:text-5xl">
       How windy will tomorrow be, and what will power cost?
     </h1>
-    <p className="mt-3 max-w-[46ch] text-lg">
+    <p className="mt-2 max-w-[46ch] text-[17px]">
       Britain’s power is usually cheaper when it’s windy. Guess tomorrow’s wind and price, and see
       if you can beat the forecast. There’s a new round every day.
     </p>
@@ -98,7 +98,7 @@ const Said = ({ call }: { call: Call }) => (
       { name: "Average price", is: pounds(call.price), of: "a MWh" },
     ].map(({ name, is, of }) => (
       <div key={name} className="rounded-xl bg-soft px-4 py-3">
-        <dt className="text-[15px] text-muted">{name}</dt>
+        <dt className="text-sm text-muted">{name}</dt>
         <dd>
           <span className="display text-2xl tabular-nums">{is}</span> {of}
         </dd>
@@ -144,7 +144,7 @@ function Tomorrow({
           <p className="font-semibold text-muted">
             {done ? "Your guess for" : "Make your guess for"}
           </p>
-          <h2 className="display text-3xl sm:text-4xl">{dayName(date)}</h2>
+          <h2 className="display text-3xl">{dayName(date)}</h2>
         </div>
         <p className="text-[15px]">
           Closes at midnight, in <strong>{howLong(left)}</strong>.

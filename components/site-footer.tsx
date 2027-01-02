@@ -12,7 +12,7 @@ export function SiteFooter() {
       <button
         type="button"
         onClick={() => chooseTheme(other)}
-        className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+        className="inline-flex min-h-11 items-center font-semibold underline underline-offset-3"
       >
         Switch to {other} mode
       </button>

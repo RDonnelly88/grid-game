@@ -8,7 +8,7 @@ import type { Playing } from "@/components/charts";
 import { useLookingAt } from "@/components/looking";
 import { Ron } from "@/components/people";
 import { StationCard } from "@/components/station-card";
-import { Pick, Quiet, Slider } from "@/components/ui";
+import { FIELD, FOLD, OPTION, Pick, Quiet, Slider } from "@/components/ui";
 import type { Looking } from "@/hooks/use-view";
 import { cn } from "@/lib/cn";
 import { BRITAIN, NEARBY } from "@/lib/coast";
@@ -197,7 +197,7 @@ const wheeled = (e: WheelEvent) => {
 };
 
 const CORNER =
-  "grid size-11 place-items-center rounded-lg border border-edge bg-card text-text hover:bg-soft disabled:text-muted disabled:opacity-60";
+  "grid size-11 place-items-center rounded-xl border border-edge bg-card text-text hover:bg-soft disabled:text-muted disabled:opacity-60";
 
 function Drawing({
   seen,
@@ -379,7 +379,8 @@ function Key({
             aria-pressed={!off.has(k)}
             onClick={() => onOff(k)}
             className={cn(
-              "flex min-h-11 items-center gap-1.5 rounded-lg border border-edge px-2 text-[15px] hover:bg-soft",
+              OPTION,
+              "flex items-center gap-1.5 border-edge px-2 hover:bg-soft sm:px-2",
               off.has(k) && "line-through opacity-50",
             )}
           >
@@ -442,7 +443,7 @@ const Found = ({ s, says, onMore }: { s: Seen; says: string; onMore: () => void 
       <strong className="block truncate">{s.name}</strong>
       <span className="tabular-nums">{says}</span>
     </p>
-    <Quiet className="shrink-0 px-3" onClick={onMore}>
+    <Quiet className="shrink-0" onClick={onMore}>
       Details <ArrowDown className="size-4" aria-hidden />
     </Quiet>
   </div>
@@ -502,9 +503,7 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
   const [open, setOpen] = useState(false);
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-2.5 font-semibold underline underline-offset-3">
-        All {seen.length} in numbers
-      </summary>
+      <summary className={FOLD}>All {seen.length} in numbers</summary>
       {open && (
         <div
           className="max-h-[60vh] overflow-auto rounded-xl border border-edge"
@@ -514,8 +513,8 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
           role="region"
           aria-label="Every site in numbers"
         >
-          <table className="w-full text-sm tabular-nums">
-            <thead className="sticky top-0 bg-card">
+          <table className="w-full text-[15px] tabular-nums">
+            <thead className="sticky top-0 bg-card text-sm">
               <tr>
                 {["Site", ...COLUMNS].map((c, i) => (
                   <th
@@ -578,7 +577,7 @@ function Lists({
     <div className={cn("grid gap-4", LISTS[show].length > 1 && "sm:grid-cols-2")}>
       {LISTS[show].map(({ name, by, says }) => (
         <div key={name}>
-          <h2 className="font-bold">{name}</h2>
+          <h2 className="display text-xl">{name}</h2>
           <ol className="mt-1">
             {seen
               .filter((s) => counts(s, show, day) && (show === "earned" || by(s) >= WORTH_SAYING))
@@ -803,7 +802,7 @@ export function StationMap({
               id={find}
               value={picked?.id ?? ""}
               onChange={(e) => goTo(Number(e.target.value))}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-edge bg-card px-3 text-base"
+              className={cn(FIELD, "flex-1")}
             >
               {shown
                 .toSorted((a, b) => a.name.localeCompare(b.name))

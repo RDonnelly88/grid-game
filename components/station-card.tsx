@@ -14,8 +14,9 @@ import {
 } from "@/components/frame";
 import { Paid } from "@/components/pattern";
 import { Portrait } from "@/components/portrait";
+import { WORDS } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { average, dayName, even, type Day } from "@/lib/day";
+import { EVENED, average, dayName, even, type Day } from "@/lib/day";
 import { look } from "@/lib/looking";
 import { useStationYear, useWholeYear } from "@/lib/queries";
 import { INK, WORTH_SAYING, nth, pricedAt, type Seen } from "@/lib/seen";
@@ -90,7 +91,7 @@ function RanChart({
     <span className="flex items-center gap-1.5">
       <span
         aria-hidden
-        className="size-3 shrink-0 rounded-[3px]"
+        className="size-3.5 shrink-0 rounded-[4px]"
         style={{ background: INK[s.kind], opacity: paler ? 0.4 : 1 }}
       />
       {children}
@@ -99,10 +100,10 @@ function RanChart({
   return (
     <div className="flex flex-col gap-3">
       <figure>
-        <figcaption className="text-sm">
-          <span className="text-[15px] font-bold">
+        <figcaption className="mb-1 text-[15px]">
+          <span className="font-bold">
             {title}
-            {about && " (estimate)"}, MW{weekly && ", weekly average"}
+            {about && " (estimate)"}, MW{weekly && EVENED.heading}
           </span>
           <span className="flex flex-wrap gap-x-4">
             {swatch(
@@ -151,9 +152,10 @@ function RanChart({
             );
           }}
         </Frame>
+        {weekly && <p className="mt-1 text-sm text-muted">{EVENED.note}</p>}
       </figure>
       <figure>
-        <figcaption className="text-[15px]">
+        <figcaption className="mb-1 text-[15px]">
           <Line className="h-1 rounded-full bg-chart">
             <span className="font-bold">Market price, £ a MWh</span>
             {at !== null && <strong className="tabular-nums">{pounds(price[at])}</strong>}
@@ -194,7 +196,7 @@ function OverYear({ s, year, days }: { s: Seen; year: StationYear; days: Day[] }
           <button
             type="button"
             onClick={() => look({ span: "day", date: on.date })}
-            className="min-h-11 underline underline-offset-3"
+            className={WORDS}
           >
             Open this day
           </button>

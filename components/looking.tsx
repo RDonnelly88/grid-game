@@ -3,7 +3,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
-import { Pick, Quiet } from "@/components/ui";
+import { FIELD, Pick, Quiet } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import type { Day } from "@/lib/day";
 import { SPANS, START, look, lookingAt, watchLooking, type Span } from "@/lib/looking";
 import { ALONE } from "@/lib/site";
@@ -55,7 +56,7 @@ export function LookAt({ days, span, at }: { days: Day[]; span: Span; at: number
               const to = days.findIndex((d) => d.date === e.target.value);
               if (to >= 0) go(to);
             }}
-            className="min-h-11 min-w-0 rounded-lg border border-edge bg-card px-3 text-base font-semibold"
+            className={cn(FIELD, "font-semibold")}
           />
           <Quiet
             aria-label="The day after"

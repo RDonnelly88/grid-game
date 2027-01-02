@@ -126,7 +126,7 @@ export const Figures = ({ all }: { all: { name: string; is: string; more: string
 /** Who says so, for whatever isn't worked out from the year's own numbers. */
 export const Sources = ({ all }: { all: { href: string; name: string; what: string }[] }) => (
   <Card>
-    <h2 className="display text-xl">Sources</h2>
+    <h2 className="display text-2xl">Sources</h2>
     <p className="mt-1 text-[15px]">
       The charts use a year of data from Elexon. Other facts and figures come from:
     </p>
@@ -137,7 +137,7 @@ export const Sources = ({ all }: { all: { href: string; name: string; what: stri
             href={href}
             target="_blank"
             rel="noopener"
-            className="font-semibold underline underline-offset-2"
+            className="font-semibold underline underline-offset-3"
           >
             {name}
           </a>

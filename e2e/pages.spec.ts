@@ -245,6 +245,26 @@ test("goes to the end of a chart when a pointer’s off the side of it", async (
   await expect(page.getByText("GW, 11:30pm").first()).toBeVisible();
 });
 
+test("says the year’s charts are evened out, and the figures with them aren’t", async ({
+  page,
+}) => {
+  await page.goto("/charts");
+  await page.getByRole("button", { name: "The year", exact: true }).click();
+  await expect(page.getByText("Generation by source, GW, 7-day average")).toBeVisible();
+  const chart = page.getByRole("img", { name: /^Generation in GW/ });
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByText(/^Average on \w+day \d+ \w+ itself, GW$/)).toBeVisible();
+
+  await page.goto("/why/market");
+  const price = page.getByRole("img", { name: /^The market price over the year against/ });
+  await price.scrollIntoViewIfNeeded();
+  const at = (await price.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await expect(page.getByText(/^\w+day \d+ \w+: the 7-day average is /)).toBeVisible();
+});
+
 test("keeps the system price on from day to day", async ({ page }) => {
   await page.goto("/charts");
   const button = page.getByRole("button", { name: "Show system price" });

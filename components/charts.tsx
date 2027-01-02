@@ -17,9 +17,10 @@ import {
   type Time,
 } from "@/components/frame";
 import { useLookingAt } from "@/components/looking";
-import { Quiet, pressed } from "@/components/ui";
+import { FOLD, Quiet, WORDS, pressed } from "@/components/ui";
 import {
   monthName,
+  EVENED,
   MADE,
   MADE_NAMES,
   average,
@@ -29,7 +30,6 @@ import {
   flowsIn,
   flowsOver,
   mean,
-  nameOf,
   type Day,
   type Flows,
   type Made,
@@ -462,7 +462,7 @@ function MixKey({ flows, at }: { flows: Flows; at: number | null }) {
   const from = (m: Made) => (at === null ? mean(flows.from[m]) : flows.from[m][at]);
   const all = MADE.reduce((n, m) => n + from(m), 0);
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-5 gap-y-1 text-[15px] sm:grid-cols-4">
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-5 gap-y-1 text-[15px] sm:grid-cols-4">
       {MADE.map((m) => {
         const net = at === null ? 0 : flows.from[m][at] - flows.to[m][at];
         return (
@@ -472,9 +472,9 @@ function MixKey({ flows, at }: { flows: Flows; at: number | null }) {
               className="size-3.5 shrink-0 rounded-[4px]"
               style={{ background: colour(m) }}
             />
-            <span className="min-w-0 flex-1">{nameOf(m, net)}</span>
+            <span className="min-w-0 flex-1">{MADE_NAMES[m]}</span>
             <span className="font-bold whitespace-nowrap tabular-nums">
-              {at === null ? `${num((from(m) / all) * 100)}%` : num(Math.abs(net), 1)}
+              {at === null ? `${num((from(m) / all) * 100)}%` : num(net, 1)}
             </span>
           </li>
         );
@@ -524,7 +524,7 @@ function ToldKey({
             style={{ background: colour(m) }}
           />
           <span className="flex-auto">{MADE_NAMES[m]}</span>
-          <span className="ml-auto text-sm font-semibold tabular-nums">
+          <span className="ml-auto font-bold tabular-nums">
             {[of("from", m, "up"), of("to", m, "down")].filter(Boolean).join(", ") || "None"}
           </span>
         </li>
@@ -532,6 +532,9 @@ function ToldKey({
     </ul>
   );
 }
+
+/** What the figures with an evened out chart are, so they aren't taken for what's drawn. */
+const onTheDay = (name: string) => `Average on ${name} itself`;
 
 /** What the grid told everybody to change, or that there's no knowing. */
 export function ToldFigure({
@@ -553,14 +556,14 @@ export function ToldFigure({
 } & Time) {
   return (
     <figure>
-      <figcaption className="mb-1 font-bold">
-        Turned up and down by NESO, GW{even ? ", weekly average" : ""}
+      <figcaption className="mb-1 text-[15px] font-bold">
+        Turned up and down by NESO, GW{even && EVENED.heading}
       </figcaption>
       {told ? (
         <>
           <ToldChart flows={even ? evened(told) : told} along={along} at={at} onAt={onAt} />
           <p className="mt-2 mb-1 text-sm text-muted">
-            {at === null ? `Total for ${whole}` : along.name(at)}
+            {at === null ? `Total for ${whole}` : even ? onTheDay(along.name(at)) : along.name(at)}
           </p>
           <ToldKey flows={told} grid={grid} hours={hours} at={at} />
           <p className="mt-2 text-sm text-muted">
@@ -613,23 +616,31 @@ function Sheets({
   const filling = STORES.some((m) => flows.to[m].some((gw) => gw > 0.02));
   const shared = { along, at, onAt };
   const drawn = (f: Flows) => (even ? evened(f) : f);
-  const over = even ? ", weekly average" : "";
+  const over = even && EVENED.heading;
   return (
     <div className="flex flex-col gap-6">
       <figure>
-        <figcaption className="mb-1 font-bold">Generation by source, GW{over}</figcaption>
+        <figcaption className="mb-1 text-[15px] font-bold">
+          Generation by source, GW{over}
+        </figcaption>
         <MixChart flows={drawn(flows)} {...shared} />
         <p className="mt-2 mb-1 text-sm text-muted">
-          {at === null ? `Share of the total for ${whole}` : `GW, ${along.name(at)}`}
+          {at === null
+            ? `Share of the total for ${whole}`
+            : even
+              ? `${onTheDay(along.name(at))}, GW`
+              : `GW, ${along.name(at)}`}
         </p>
         <MixKey flows={flows} at={at} />
         <p className="mt-2 text-sm text-muted">
-          Below the line, in a paler shade, is power being exported or stored.
+          {even && `${EVENED.note} `}
+          Power being exported or stored is below the line in a paler shade, and has a minus in the
+          figures.
         </p>
       </figure>
       <figure>
         <figcaption className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-          <span className="font-bold">Price, £ a MWh</span>
+          <span className="text-[15px] font-bold">Price, £ a MWh</span>
           <button
             type="button"
             aria-pressed={both}
@@ -663,7 +674,9 @@ function Sheets({
         )}
       </figure>
       <figure>
-        <figcaption className="mb-1 font-bold">Batteries and pumped hydro, GW{over}</figcaption>
+        <figcaption className="mb-1 text-[15px] font-bold">
+          Batteries and pumped hydro, GW{over}
+        </figcaption>
         <StoreChart flows={drawn(flows)} {...shared} />
         <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
           {STORES.map((m) => {
@@ -685,6 +698,7 @@ function Sheets({
           {filling
             ? "Above the line they’re discharging, and below it they’re charging."
             : "There’s no charging data yet, so this only shows discharging."}
+          {even && " The figures are for the day itself."}
         </p>
       </figure>
       {told && (
@@ -720,7 +734,6 @@ function Run({
 }) {
   const { at, running, pick } = play;
   const still = at !== null && !running;
-  const aside = "min-h-11 px-1 text-[15px] font-semibold underline underline-offset-3";
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-2">
@@ -740,15 +753,17 @@ function Run({
             ? "or drag along a chart"
             : `${sheet.along.name(at)}: ${pounds(sheet.price[at])} a MWh`}
         </p>
-        {still && onOpen && (
-          <button type="button" onClick={() => onOpen(at)} className={aside}>
-            Open this day
-          </button>
-        )}
         {still && (
-          <button type="button" onClick={() => pick(null)} className={aside}>
-            Whole {name}
-          </button>
+          <p className="flex gap-x-4">
+            {onOpen && (
+              <button type="button" onClick={() => onOpen(at)} className={WORDS}>
+                Open this day
+              </button>
+            )}
+            <button type="button" onClick={() => pick(null)} className={WORDS}>
+              Whole {name}
+            </button>
+          </p>
         )}
       </div>
       <Sheets {...sheet} at={at} onAt={pick} />
@@ -827,10 +842,8 @@ export function Numbers({ days, name }: { days: Charted[]; name: string }) {
   const title = `${name} in numbers`;
   return (
     <details>
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold underline underline-offset-3">
-        {title}
-      </summary>
-      <p className="pb-1 text-[15px] text-muted">
+      <summary className={FOLD}>{title}</summary>
+      <p className="pb-1 text-sm text-muted">
         GW generated, and £ a MWh{one ? "" : ", averaged over each month"}. “Other” includes hydro.
         A minus means exporting or charging.
       </p>
@@ -844,7 +857,7 @@ export function Numbers({ days, name }: { days: Charted[]; name: string }) {
       >
         <table className="w-full text-right text-[15px] whitespace-nowrap tabular-nums [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-1">
           <thead>
-            <tr className="border-b border-edge">
+            <tr className="border-b border-edge text-sm">
               <th scope="col" className="sticky left-0 bg-card text-left">
                 {one ? "Time" : "Month"}
               </th>
@@ -888,7 +901,7 @@ export function Numbers({ days, name }: { days: Charted[]; name: string }) {
 /** Which price it is, wherever there's a price. */
 export const WhichPrice = () => (
   <details className="rounded-xl bg-soft px-4 py-1 text-[15px]">
-    <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">About the prices</summary>
+    <summary className={FOLD}>About the prices</summary>
     <div className="flex flex-col gap-1.5 pb-3">
       <p>
         The price on these charts is the <strong>market index price</strong>: the average price of

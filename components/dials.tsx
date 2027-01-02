@@ -66,7 +66,7 @@ function Dial({
             key={m.name}
             type="button"
             onClick={() => to(Math.round(m.at))}
-            className="min-h-9 underline decoration-dotted underline-offset-3"
+            className="min-h-11 underline decoration-dotted underline-offset-3"
           >
             {m.name}: <span className="font-semibold tabular-nums">{unit(m.at)}</span>
           </button>

@@ -20,6 +20,25 @@ const PAGES = [
   challenge,
 ];
 
+for (const path of PAGES) {
+  test(`${path === challenge ? "a challenge" : path} has nothing to press that’s too small for a thumb`, async ({
+    page,
+  }) => {
+    await aDayOfItsOwn(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const small = await page
+      .locator("button, summary, select, input")
+      .evaluateAll((all) =>
+        all
+          .filter((e) => e.checkVisibility() && Math.round(e.getBoundingClientRect().height) < 44)
+          .map((e) => e.getAttribute("aria-label") ?? e.textContent),
+      );
+    expect(small).toEqual([]);
+  });
+}
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(colorScheme, () => {
     test.use({ colorScheme });

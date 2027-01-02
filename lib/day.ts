@@ -24,17 +24,6 @@ export const MADE_NAMES: Record<Made, string> = {
   battery: "Batteries",
 };
 
-/** What can go below nothing: power going abroad, or filling something up. */
-export const BOTH_WAYS = {
-  abroad: "Exports",
-  pumped: "Pumped hydro charging",
-  battery: "Batteries charging",
-} as const;
-const goesBothWays = (m: Made): m is keyof typeof BOTH_WAYS => m in BOTH_WAYS;
-/** What to call it, by which way it's going. */
-export const nameOf = (m: Made, gw: number) =>
-  gw < -0.05 && goesBothWays(m) ? BOTH_WAYS[m] : MADE_NAMES[m];
-
 /** What power's kept in. Some of each are filling up while others are emptying, all over the country. */
 const STORES = ["pumped", "battery"] as const;
 export type Stores = Record<(typeof STORES)[number], number[]>;
@@ -117,6 +106,11 @@ export const flowsOver = (days: Power[]): Flows => ({
 /** Each step evened out over the three either side of it, so a day comes out as its week. */
 export const even = (all: number[]) =>
   all.map((_, i) => mean(all.slice(Math.max(0, i - 3), i + 4)));
+/** What a chart that's been evened out says, as the figures with it are for the one day. */
+export const EVENED = {
+  heading: ", 7-day average",
+  note: "Each point on the chart is the average of that day and the three either side, so the day’s own figures can differ.",
+};
 export const evened = ({ from, to }: Flows): Flows => ({
   from: each((m) => even(from[m])),
   to: each((m) => even(to[m])),

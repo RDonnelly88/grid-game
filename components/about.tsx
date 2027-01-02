@@ -74,7 +74,7 @@ export function About() {
             </p>
             <p>
               You can also{" "}
-              <Link href="/week" className="font-bold underline underline-offset-2">
+              <Link href="/week" className="font-semibold underline underline-offset-3">
                 play a past week
               </Link>
               .
@@ -85,7 +85,7 @@ export function About() {
                 href="https://playturbinetycoon.vercel.app"
                 target="_blank"
                 rel="noopener"
-                className="font-bold underline underline-offset-2"
+                className="font-semibold underline underline-offset-3"
               >
                 Turbine Tycoon
               </a>
@@ -146,7 +146,7 @@ export function About() {
                   href={href}
                   target="_blank"
                   rel="noopener"
-                  className="font-bold underline underline-offset-2"
+                  className="font-semibold underline underline-offset-3"
                 >
                   {name}
                 </a>

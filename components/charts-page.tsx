@@ -17,7 +17,7 @@ import { Earned } from "@/components/earned";
 import { LookAt, useLooking } from "@/components/looking";
 import { timeOf } from "@/components/now";
 import { Rich } from "@/components/rich";
-import { Card, MAIN, PageHead, Waiting } from "@/components/ui";
+import { Card, FOLD, MAIN, PageHead, Waiting } from "@/components/ui";
 import { averageOver, dated, dayName, type Day } from "@/lib/day";
 import { look } from "@/lib/looking";
 import { useLive, useStationDay, useStations, useWholeYear } from "@/lib/queries";
@@ -59,7 +59,7 @@ const Head = ({ title, says, more }: { title: string; says: string; more: string
     <p className="mt-1 font-semibold">{says}</p>
     <p className="mt-1">
       {more}{" "}
-      <Link href="/map" className="font-semibold underline underline-offset-2">
+      <Link href="/map" className="font-semibold underline underline-offset-3">
         See this on the map
       </Link>
     </p>
@@ -192,9 +192,7 @@ function Charts({ days }: { days: Day[] }) {
       <div className="flex flex-col gap-2">
         <WhichPrice />
         <details className="rounded-xl bg-soft px-4 py-1 text-[15px]">
-          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">
-            What’s included
-          </summary>
+          <summary className={FOLD}>What’s included</summary>
           <ul className="flex flex-col gap-1.5 pb-3">
             {COUNTED.map((l) => (
               <li key={l}>
