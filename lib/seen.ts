@@ -15,6 +15,18 @@ export const INK: Record<StationKind, string> = {
   battery: "var(--source-battery)",
 };
 
+/** What to draw on top of that, which is dark where the colour's too light for white */
+export const ON: Record<StationKind, string> = {
+  wind: "#ffffff",
+  solar: "#ffffff",
+  nuclear: "#ffffff",
+  gas: "#ffffff",
+  biomass: "var(--on-biomass, #ffffff)",
+  hydro: "#ffffff",
+  pumped: "#ffffff",
+  battery: "#ffffff",
+};
+
 export type Seen = Station & {
   /** What it did over the whole of it, and £ for what it sold, if that's known yet */
   now: Totals & { sold: number | null };

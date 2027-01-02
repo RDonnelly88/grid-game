@@ -1,80 +1,21 @@
 import { useId, type CSSProperties } from "react";
 
-import { Ron } from "@/components/people";
-import { CAST, amount, doing, type Blow, type Doing } from "@/lib/cast";
+import {
+  Battery,
+  Blades,
+  Cloud,
+  Dome,
+  Plant,
+  Plug,
+  Ron,
+  Sun,
+  Turbine,
+  SPIN,
+} from "@/components/people";
+import { CAST, amount, doing } from "@/lib/cast";
 import { cn } from "@/lib/cn";
 import { MADE_NAMES, type Power } from "@/lib/day";
 import { num } from "@/lib/units";
-
-const INK = "#0b2f35";
-
-type Mood = "asleep" | "fine" | "thrilled" | "worn";
-
-/** Two eyes and a mouth, about (0, 0). */
-function Face({ mood, s = 1 }: { mood: Mood; s?: number }) {
-  return (
-    <g
-      transform={`scale(${s})`}
-      fill="none"
-      stroke={INK}
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="-11" cy="4" r="3.4" fill="#ff8f6b" stroke="none" opacity="0.6" />
-      <circle cx="11" cy="4" r="3.4" fill="#ff8f6b" stroke="none" opacity="0.6" />
-      {mood === "asleep" ? (
-        <>
-          <path d="M-9 -3q2.500 2.500 5 0M4 -3q2.500 2.500 5 0" />
-          <ellipse cx="0" cy="7" rx="2.200" ry="2.800" fill={INK} stroke="none" />
-        </>
-      ) : mood === "worn" ? (
-        <>
-          <path d="M-9 -5l4 2l-4 2M9 -5l-4 2l4 2" />
-          <path d="M-6 8q2 -3 4 0t4 0t4 0" />
-        </>
-      ) : (
-        <>
-          <ellipse cx="-6" cy="-3" rx="2.200" ry="3" fill={INK} stroke="none" />
-          <ellipse cx="6" cy="-3" rx="2.200" ry="3" fill={INK} stroke="none" />
-          <circle cx="-5.300" cy="-4" r="0.800" fill="#ffffff" stroke="none" />
-          <circle cx="6.700" cy="-4" r="0.800" fill="#ffffff" stroke="none" />
-          {mood === "thrilled" ? (
-            <path d="M-6.500 4q6.500 1.500 13 0q-1 8 -6.500 8t-6.500 -8Z" fill="#a8321f" />
-          ) : (
-            <path d="M-5 5q5 4.500 10 0" />
-          )}
-        </>
-      )}
-    </g>
-  );
-}
-
-const Zed = ({ x, y }: { x: number; y: number }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <g fill="none" stroke="#ffffff" strokeLinejoin="round" strokeLinecap="round" className="hop">
-      <path d="M0 0h8l-8 9h8" strokeWidth="2.600" />
-      <path d="M13 -11h6l-6 7h6" strokeWidth="2.200" />
-    </g>
-  </g>
-);
-
-const blade = "M-3.500 0C-9 -20 -6 -56 0 -92C5 -56 6 -20 3.500 0Z";
-const Blades = ({ spin }: { spin: string }) => (
-  <g className="blades" style={{ "--spin": spin } as CSSProperties}>
-    <circle r="92" fill="none" />
-    {[20, 140, 260].map((a) => (
-      <path
-        key={a}
-        d={blade}
-        fill="#ffffff"
-        stroke="#b9d2d3"
-        strokeWidth="1.500"
-        transform={`rotate(${a})`}
-      />
-    ))}
-  </g>
-);
 
 /** One of the others, further off. */
 const Far = ({ x, y, s, spin }: { x: number; y: number; s: number; spin: string }) => (
@@ -86,94 +27,6 @@ const Far = ({ x, y, s, spin }: { x: number; y: number; s: number; spin: string 
     </g>
   </g>
 );
-
-const Cloud = ({
-  x,
-  y,
-  s = 1,
-  fill = "#ffffff",
-}: {
-  x: number;
-  y: number;
-  s?: number;
-  fill?: string;
-}) => (
-  <path
-    transform={`translate(${x} ${y}) scale(${s})`}
-    d="M-44 14a15 15 0 0 1 4 -29a21 21 0 0 1 39 -8a17 17 0 0 1 29 9a14 14 0 0 1 10 28Z"
-    fill={fill}
-  />
-);
-
-const [RED, YELLOW] = ["#e3202c", "#ffcb2e"];
-const SCARF = [RED, YELLOW, RED, YELLOW, RED];
-/** The wind, who's fast asleep when there isn't any. */
-function Turbine({ blow, spin }: { blow: Blow; spin: string }) {
-  const out = { gale: -8, breezy: 14, light: 48, calm: 78 }[blow];
-  return (
-    <g transform="translate(62 292) scale(0.78)">
-      <ellipse rx="44" ry="10" fill={INK} opacity="0.18" />
-      {/* Wellies */}
-      <path d="M-20 -14h15v14h-22q-2 -8 7 -9ZM5 -14h15v5q9 1 7 9h-22Z" fill="#00897b" />
-      <path d="M-15 -12L-8 -172H8L15 -12Q0 -6 -15 -12Z" fill="#ffffff" />
-      <path d="M2 -9L2 -172H8L15 -12Q9 -9.500 2 -9Z" fill="#cfe1e0" />
-      <g transform="translate(0 -176)">
-        <Blades spin={spin} />
-      </g>
-      {/* The scarf's in front of the tower and behind the chin */}
-      <g transform="translate(6 -148)">
-        <g transform={`rotate(${out})`}>
-          <g
-            className={blow === "calm" ? undefined : "flap"}
-            style={{ "--flap": blow === "gale" ? "0.35s" : "0.9s" } as CSSProperties}
-          >
-            {SCARF.map((c, i) => (
-              <path
-                key={i}
-                d={`M${i * 13} ${-6 + (i % 2) * 2}q6.500 ${i % 2 ? -4 : 4} 13.500 0v12q-6.500 ${i % 2 ? -4 : 4} -13.500 0Z`}
-                fill={c}
-              />
-            ))}
-          </g>
-        </g>
-      </g>
-      <path d="M-15 -157q15 9 30 0v11q-15 9 -30 0Z" fill={RED} />
-      <circle cy="-176" r="27" fill="#ffffff" stroke="#b9d2d3" strokeWidth="2" />
-      <g transform="translate(0 -176)">
-        <Face mood={blow === "calm" ? "asleep" : blow === "gale" ? "thrilled" : "fine"} s={1.1} />
-      </g>
-      {blow === "calm" && <Zed x={28} y={-206} />}
-    </g>
-  );
-}
-
-/** The sun, which climbs with the daylight and goes down at night. */
-function Sun({ light, sun }: { light: number; sun: Doing["sun"] }) {
-  return (
-    <g transform={`translate(160 ${176 - light * 96}) scale(0.9)`}>
-      <g className="blades" style={{ "--spin": "40s" } as CSSProperties}>
-        <circle r="54" fill="none" />
-        {Array.from({ length: 10 }, (_, i) => (
-          <path key={i} d="M-5 -39L0 -53L5 -39Z" fill="#ffb21e" transform={`rotate(${i * 36})`} />
-        ))}
-      </g>
-      <circle r="34" fill="#ffcb2e" />
-      <path d="M0 -34A34 34 0 0 1 0 34Q22 12 0 -34Z" fill="#ffb21e" opacity="0.5" />
-      <g transform="translate(0 -1)">
-        <Face mood={sun === "low" ? "asleep" : sun === "big" ? "thrilled" : "fine"} s={1.15} />
-      </g>
-      {sun === "big" ? (
-        <path d="M-17 -10H17L15 -1Q9 5 3 -1L0 -6L-3 -1Q-9 5 -15 -1Z" fill={INK} />
-      ) : (
-        <Cloud
-          x={sun === "low" ? 2 : 26}
-          y={sun === "low" ? 40 : 30}
-          s={sun === "low" ? 1.1 : 0.8}
-        />
-      )}
-    </g>
-  );
-}
 
 const PANELS = [130, 158, 186];
 const Panels = ({ on }: { on: boolean }) =>
@@ -188,161 +41,6 @@ const Panels = ({ on }: { on: boolean }) =>
       />
     </g>
   ));
-
-/** Nuclear, which does the same thing all day and all night. */
-const Dome = () => (
-  <g transform="translate(254 296)">
-    <ellipse rx="50" ry="8" fill={INK} opacity="0.18" />
-    <path d="M26 -84V-34H34V-84Z" fill="#e5e9ee" />
-    <path d="M26 -84h8v7h-8Z" fill="#7c5bd6" />
-    <path d="M-36 0V-48A36 36 0 0 1 36 -48V0Z" fill="#ffffff" />
-    <path d="M12 -82Q36 -73 36 -48V0H12Z" fill="#dfe4ec" />
-    <path d="M-36 -12H36V-4H-36Z" fill="#7c5bd6" />
-    <path d="M-46 -20H-20V0H-46Z" fill="#c9cfda" />
-    <path d="M-42 -14h5v5h-5ZM-33 -14h5v5h-5Z" fill="#ffe28a" />
-    <g transform="translate(0 -46)">
-      <Face mood="fine" s={1.15} />
-    </g>
-  </g>
-);
-
-/** Gas, which sweats when everybody's relying on it. */
-function Plant({ part }: { part: number }) {
-  const on = part > 0.08;
-  const busy = part > 0.35;
-  return (
-    <g transform="translate(353 298) scale(0.84)">
-      <ellipse cx="0" cy="0" rx="62" ry="9" fill={INK} opacity="0.18" />
-      {on &&
-        [0, 1, 2].map((i) => (
-          <g key={i}>
-            <g transform="translate(-24 -112)">
-              <circle
-                className="puff"
-                r="10"
-                fill="#ffffff"
-                opacity="0"
-                style={{ animationDelay: `${-i * 1.6}s` }}
-              />
-            </g>
-            {part > 0.2 && (
-              <g transform="translate(14 -104)">
-                <circle
-                  className="puff"
-                  r="10"
-                  fill="#ffffff"
-                  opacity="0"
-                  style={{ animationDelay: `${-i * 1.6 - 0.8}s` }}
-                />
-              </g>
-            )}
-          </g>
-        ))}
-      <path d="M-33 -50L-30 -108H-18L-15 -50ZM5 -50L8 -100H20L23 -50Z" fill="#f4f1e4" />
-      <path d="M-31 -90L-30 -108H-18L-17 -90ZM7 -84L8 -100H20L21 -84Z" fill="#b5651d" />
-      <rect x="-50" y="-62" width="100" height="62" rx="6" fill="#f0a24a" />
-      <path d="M30 -62H44Q50 -62 50 -56V-6Q50 0 44 0H30Z" fill="#d98a30" />
-      <path d="M-50 -56Q-50 -62 -44 -62H44Q50 -62 50 -56V-50H-50Z" fill="#b5651d" />
-      <g transform="translate(-4 -26)">
-        <Face mood={on ? (busy ? "worn" : "fine") : "asleep"} s={1.3} />
-      </g>
-      {busy && <path d="M26 -44q6 8 0 11q-6 -3 0 -11Z" fill="#8fd3e6" className="hop" />}
-      {!on && <Zed x={26} y={-76} />}
-    </g>
-  );
-}
-
-const TURNED = { left: 0, up: 90, right: 180, down: 270 };
-/** Which way the power's going: more of them for more of it. */
-const Arrows = ({ way, gw }: { way: keyof typeof TURNED; gw: number }) => (
-  <g transform={`rotate(${TURNED[way]})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-    <g className="stream">
-      {[0, 1, 2].slice(0, gw > 3 ? 3 : gw > 0.8 ? 2 : 1).map((i, _, all) => (
-        <g key={i} transform={`translate(${(i - (all.length - 1) / 2) * 13} 0)`}>
-          <path d="M5 -9L-4 0L5 9" stroke="#ffffff" strokeWidth="9" />
-          <path d="M5 -9L-4 0L5 9" stroke={INK} strokeWidth="4.500" />
-        </g>
-      ))}
-    </g>
-  </g>
-);
-
-/** The batteries, filling up when it's cheap and emptying when it isn't. */
-function Battery({ state, gw }: { state: Doing["battery"]; gw: number }) {
-  const lit = { filling: 2, emptying: 3, resting: 4 }[state];
-  return (
-    <g transform="translate(450 298)">
-      <ellipse rx="38" ry="8" fill={INK} opacity="0.18" />
-      <path d="M-19 -6v8M19 -6v8" stroke={INK} strokeWidth="7" strokeLinecap="round" />
-      <path d="M-13 -96h26v10h-26Z" fill="#dfeceb" />
-      <rect x="-31" y="-88" width="62" height="86" rx="11" fill="#e0559a" />
-      <path d="M12 -88H20Q31 -88 31 -77V-13Q31 -2 20 -2H12Z" fill="#c23f81" />
-      <g transform="translate(0 -62)">
-        <rect x="-22" y="-15" width="44" height="30" rx="13" fill="#ffeaf4" />
-        <Face mood={state === "resting" ? "asleep" : "fine"} s={0.95} />
-      </g>
-      <rect x="-21" y="-38" width="42" height="26" rx="6" fill={INK} />
-      {[0, 1, 2, 3].map((i) => (
-        <rect
-          key={i}
-          x={-17 + i * 9}
-          y="-34"
-          width="6.500"
-          height="18"
-          rx="2"
-          fill={i < lit ? "#7fe3a6" : "#24454c"}
-          className={state !== "resting" && i === lit - 1 ? "blink" : undefined}
-        />
-      ))}
-      {state !== "resting" && (
-        <g transform="translate(0 -116)">
-          <Arrows way={state === "filling" ? "down" : "up"} gw={gw * 2} />
-        </g>
-      )}
-    </g>
-  );
-}
-
-/** The cables to the neighbours: a plug on the beach, with its lead running out to sea. */
-function Plug({ state, gw }: { state: Doing["abroad"]; gw: number }) {
-  return (
-    <g transform="translate(548 300)">
-      <ellipse rx="34" ry="7" fill={INK} opacity="0.18" />
-      <path
-        d="M22 -14Q44 -8 54 -24T96 -34T170 -30T290 -40T460 -38T840 -46"
-        fill="none"
-        stroke={INK}
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-      <path
-        d="M22 -14Q44 -8 54 -24T96 -34T170 -30T290 -40T460 -38T840 -46"
-        fill="none"
-        stroke={state === "still" ? "#2f74c8" : "#9fd0ff"}
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeDasharray="5 9"
-        className={state === "still" ? undefined : "flow"}
-        style={{ animationDirection: state === "out" ? "reverse" : "normal" }}
-      />
-      <path d="M-11 -4v6M11 -4v6" stroke={INK} strokeWidth="7" strokeLinecap="round" />
-      {/* Two round pins, as it's from over the water */}
-      <path d="M-11 -66V-84M11 -66V-84" stroke="#dfeceb" strokeWidth="7" strokeLinecap="round" />
-      <path d="M-11 -66V-72M11 -66V-72" stroke="#8fa6ab" strokeWidth="7" />
-      <path d="M-30 -58Q-30 -68 -20 -68H20Q30 -68 30 -58V-24Q30 -2 0 -2T-30 -24Z" fill="#2f74c8" />
-      <path d="M12 -68H20Q30 -68 30 -58V-24Q30 -8 12 -3.500Z" fill="#245ea6" />
-      <g transform="translate(0 -38)">
-        <rect x="-23" y="-16" width="46" height="32" rx="14" fill="#e3efff" />
-        <Face mood={state === "still" ? "asleep" : "fine"} s={1} />
-      </g>
-      {state !== "still" && (
-        <g transform="translate(0 -106)">
-          <Arrows way={state === "in" ? "left" : "right"} gw={gw} />
-        </g>
-      )}
-    </g>
-  );
-}
 
 const STARS = Array.from({ length: 46 }, (_, i) => ({
   x: ((i * 397) % 1900) - 710,
@@ -397,8 +95,6 @@ function mix(a: string, b: string, t: number) {
     .join("")}`;
 }
 
-const SPIN: Record<Blow, string> = { gale: "1.4s", breezy: "3s", light: "7s", calm: "40s" };
-
 type Shown = { day: Power; at: number | null; className?: string };
 
 /** Everyone out in the weather, over a whole day or at one half hour of it. */
@@ -430,7 +126,10 @@ export function Scene({ day, at, className }: Shown) {
       {now.sun === "set" ? (
         <path d="M166 62a27 27 0 1 0 14 44a22 22 0 0 1 -14 -44Z" fill="#fff3c9" />
       ) : (
-        <Sun light={light} sun={now.sun} />
+        // It climbs with the daylight
+        <g transform={`translate(160 ${176 - light * 96}) scale(0.9)`}>
+          <Sun sun={now.sun} />
+        </g>
       )}
       <g
         opacity={0.35 + light * 0.6}
@@ -480,14 +179,24 @@ export function Scene({ day, at, className }: Shown) {
       <Sheep x={-60} y={292} tumbling={false} />
       <Sheep x={-250} y={284} tumbling={false} />
       <Panels on={now.sun !== "set"} />
-      <Turbine blow={blow} spin={spin} />
-      <Dome />
-      <Plant part={now.gas} />
-      <Battery state={now.battery} gw={Math.abs(amount(day, "battery", at).n)} />
-      <Plug
-        state={now.abroad}
-        gw={Math.abs(amount(day, "abroad", at).n) / (at === null ? 24 : 1)}
-      />
+      <g transform="translate(62 292) scale(0.78)">
+        <Turbine blow={blow} spin={spin} />
+      </g>
+      <g transform="translate(254 296)">
+        <Dome />
+      </g>
+      <g transform="translate(353 298) scale(0.84)">
+        <Plant work={now.gas} />
+      </g>
+      <g transform="translate(450 298)">
+        <Battery state={now.battery} gw={Math.abs(amount(day, "battery", at).n)} />
+      </g>
+      <g transform="translate(548 300)">
+        <Plug
+          state={now.abroad}
+          gw={Math.abs(amount(day, "abroad", at).n) / (at === null ? 24 : 1)}
+        />
+      </g>
       {/* The cat, who hangs on to a fence post when it blows */}
       <g transform="translate(196 318)">
         {blow === "gale" ? (

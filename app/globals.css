@@ -221,6 +221,12 @@ body {
   transform-box: fill-box;
   transform-origin: center;
 }
+/* A flame and a leaf move from where they're fixed */
+.flicker,
+.sway {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .blades {
@@ -253,6 +259,21 @@ body {
   .blink {
     animation: blink 1.3s steps(1) infinite;
   }
+  .flicker {
+    animation: flicker calc(var(--beat, 2s) * 0.6) ease-in-out infinite;
+  }
+  .sway {
+    animation: sway calc(var(--beat, 2s) * 1.6) ease-in-out infinite alternate;
+  }
+  .lap {
+    animation: lap var(--beat, 2s) ease-in-out infinite alternate;
+  }
+  .rise {
+    animation: rise var(--beat, 2s) ease-in-out infinite;
+  }
+  .sink {
+    animation: rise var(--beat, 2s) ease-in-out infinite reverse;
+  }
 }
 /* One dash and one gap, so it never jumps */
 @keyframes flow {
@@ -280,6 +301,41 @@ body {
 @keyframes blink {
   50% {
     opacity: 0.15;
+  }
+}
+@keyframes flicker {
+  30% {
+    transform: scale(0.92, 1.08) skewX(4deg);
+  }
+  65% {
+    transform: scale(1.05, 0.9) skewX(-4deg);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes lap {
+  from {
+    transform: translateX(-2.2px);
+  }
+  to {
+    transform: translateX(2.2px);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(2px);
   }
 }
 /* A boat at anchor */
