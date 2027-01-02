@@ -30,7 +30,7 @@ and results come in the morning after the day is over.
   forecast would have got.
 - **Why.** How wind and solar affect the price, how power is bought and sold, and how the grid is balanced. It covers
   hedging, Contracts for Difference and why wind farms charge different amounts to turn down. The charts use the past
-  year's data, and everything else has a source.
+  year's data, and facts and figures from anywhere else have their source listed.
 - **Map.** What every large wind farm, power plant and battery is generating now, on any day of the past year, or over
   the whole year. Tap one for its output, GWA, estimated income and how much it was turned up or down. Batteries and
   pumped hydro show charging and discharging, with a GWA for each.
@@ -63,15 +63,15 @@ npm run artifact    # the game as one page with its days beside it, in dist/
 |                                           |                                                                                          |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `app/`, `components/`, `hooks/`           | The site. `components/scene.tsx` and `people.tsx` draw the characters, `map.tsx` the map |
-| `lib/daily.ts`                            | One call a day: when it closes, when it's scored, and how they're going                  |
+| `lib/daily.ts`                            | One guess a day: when it closes, when it's scored, and how they're going                 |
 | `lib/week.ts`                             | A week of guesses, and how any guess is marked                                           |
 | `lib/challenge.ts`                        | Beat my score: writing the link and reading it                                           |
 | `lib/store.ts`                            | What the player's done, in their own browser                                             |
 | `app/now/`, `app/forecast/`, `app/since/` | Today so far, tomorrow's wind, and any day that's finished since the last build          |
-| `lib/day.ts`, `lib/station.ts`            | What a day and a power station are, and the sums on them                                 |
+| `lib/day.ts`, `lib/station.ts`            | What a day and a site are, and the sums on them. The code calls a site a station         |
 | `lib/cast.ts`, `lib/story.ts`             | How the characters look, and what there is to say about a day, worked out from the day   |
 | `lib/why.ts`, `lib/market.ts`             | What wind and sun do to the price, and what buying early or a contract would do          |
-| `lib/year.ts`, `lib/pattern.ts`           | Each station's year, and how what it's paid to stop goes with the market price           |
+| `lib/year.ts`, `lib/pattern.ts`           | Each site's year, and how a wind farm's turn-down price goes with the market price       |
 | `lib/view.ts`                             | Which part of the map's in view                                                          |
 | `lib/queries.ts`, `lib/api.ts`            | Everything the site asks for, through React Query                                        |
 | `lib/motion.ts`                           | How things move, with Motion                                                             |
@@ -102,28 +102,29 @@ Every morning `.github/workflows/daily.yml` fetches what's missing, moves the lo
 merges the lock through a pull request, which deploys it. A run that fails changes nothing on the site. It needs "Allow
 GitHub Actions to create and approve pull requests" ticked in the repository's Actions settings.
 
-What each station generated goes in up to three times, and the newest counts. The next morning it's what the station
-planned plus what it was told to change, and no more than it said it could give, which is close. About a week later it's the meter readings, and after a month
-it's those again, as they get corrected. Where a meter plainly wasn't read the first time, or was in back to front, the
-plan's used until it's corrected.
+What each site generated goes in up to three times, and the newest counts. The next morning it's what the site planned
+plus what it was told to change, and no more than it said it could give, which is close. About a week later it's the
+meter readings, and after a month it's those again, as they get corrected. Where a meter plainly wasn't read the first
+time, or was in back to front, the plan's used until it's corrected. If a day's readings never come, the plans do for
+all of it.
 
-Elexon's half hours aren't always right. It's put solar out twice, and when some of its five-minute readings don't arrive
-it counts them as nothing, so `lib/elexon.ts` takes the newest solar and draws straight across the gaps. Now and then a
-meter reads far more than the station could ever give, and then its plan's used. If how a day's read changes, put the
-time in `READ_SINCE` in `scripts/fetch.ts`, and the days from before it are read again the next morning. They go in
+Elexon's half hours aren't always right. It's put solar out twice, and when some of its five-minute readings don't
+arrive it counts them as nothing, so `lib/elexon.ts` takes the newest solar and draws straight across the gaps. Now and
+then a meter reads far more than the site could ever give, and then its plan's used. If how a day's read changes, put
+the time in `READ_SINCE` in `scripts/fetch.ts`, and the days from before it are read again the next morning. They go in
 beside what was there, and the newest counts.
 
 What's happening right now and tomorrow's forecast aren't in the database. `app/now` and `app/forecast` ask Elexon for
 them, and so does `app/since` for any day that's finished since the site was built, as yesterday's there before the
-morning's run is. Vercel keeps each answer for a few minutes, so it's one set of requests however many people are looking.
+morning's run is. Vercel keeps each answer for a while, so it's one set of requests however many people are looking.
 
-`npm run days` also works out each station's year from the days, a day at a time, and puts it in `public/days/year`. It
+`npm run days` also works out each site's year from the days, a day at a time, and puts it in `public/days/year`. It
 isn't in the lock, as it only says what the days already do.
 
 Elexon counts batteries in with everything else that's small. They're taken out of that by adding up the batteries on
-the map, which is why a battery that isn't in `gridgame.stations` shows up as part of "the rest". Biomass is kept in
-with the rest as well, and comes out the same way. Days fetched before anyone kept what the batteries use to fill up
-are fetched again the next morning.
+the map, which is why a battery that isn't in `gridgame.stations` shows up as part of "the rest". The days keep biomass
+in with the rest too, though Elexon doesn't, and it comes out the same way. A day with nothing charging in it is fetched
+again the next morning, as there's always a battery that is.
 
 ## Deploying
 

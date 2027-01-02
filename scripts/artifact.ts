@@ -14,7 +14,7 @@ import { NAME } from "@/lib/site";
  */
 const at = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const ABOUT =
-  "A guessing game played on real days from Britain’s electricity grid. A cartoon turbine, sun, nuclear plant, gas plant, battery and interconnector show where the power’s coming from, over charts of the power mix, half-hourly prices, and batteries and pumped hydro filling and emptying. The player guesses the next day’s wind and average price for a week, for points. A map shows every big power station, what it generated and earned, and which were told to turn down. Also: capture price chart, power station map, wind forecast game, power price prediction.";
+  "A guessing game played on real days from Britain’s electricity grid. A cartoon turbine, sun, nuclear plant, gas plant, battery and interconnector show where the power’s coming from, over charts of the power mix, half-hourly prices, and batteries and pumped hydro filling and emptying. The player guesses the next day’s wind and average price for a week, for points. A map shows every big wind farm, power plant and battery, what it generated and earned, and which were told to turn down. Also: capture price chart, power station map, wind forecast game, power price prediction.";
 
 const { outputFiles } = await build({
   entryPoints: [at("artifact/main.tsx")],
