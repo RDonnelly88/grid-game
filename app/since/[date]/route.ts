@@ -22,7 +22,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ date: stri
   }
   const since: Since = { days: [], stations: [] };
   try {
-    const { fuels } = missing ? await unitListings() : { fuels: new Map() };
+    const { fuels } = missing ? await unitListings(stations as Listed[]) : { fuels: new Map() };
     for (let n = 1; n <= missing; n++) {
       // A gap in yesterday may only be late. By the day after, it isn't coming
       const { day, station } = await fetchOver(

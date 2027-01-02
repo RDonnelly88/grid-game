@@ -19,6 +19,7 @@
     "e2e": "playwright test",
     "days": "tsx scripts/days.ts",
     "days:fetch": "tsx scripts/fetch.ts",
+    "units:new": "tsx scripts/unlisted.ts",
     "artifact": "tsx scripts/artifact.ts"
   },
   "dependencies": {

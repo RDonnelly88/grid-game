@@ -7,6 +7,7 @@ import {
   type Live,
   type Shift,
   type StationDay,
+  type StationKind,
 } from "./station";
 
 /*
@@ -32,6 +33,8 @@ async function rows(path: string, tries = 4): Promise<Row[]> {
   }
 }
 
+/** Plenty of what it lists has gaps in it. */
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 const shift = (date: string, by: number) =>
   new Date(Date.parse(`${date}T00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 const round = (n: number, places: number) => Number(n.toFixed(places));
@@ -141,13 +144,21 @@ async function solarShare(date: string, rest: number[]) {
   });
 }
 
-/** What each unit's down as, by its name: the fuel it runs on, and the most it's allowed to give, in MW. */
-export async function unitListings() {
-  const all = await rows("reference/bmunits/all");
+const LISTING = "reference/bmunits/all";
+/** What Elexon calls what a station runs on, for the two that are added up across the country */
+const CALLED: Partial<Record<StationKind, string>> = { wind: "WIND", gas: "CCGT" };
+
+/**
+ * What each unit's down as, by its name: the fuel it runs on, and the most it's allowed to give, in MW. Elexon
+ * doesn't say what some of them run on, big new wind farms included, so for any that are ours it's what we have.
+ */
+export async function unitListings(stations: readonly Listed[]) {
+  const all = await rows(LISTING);
   return {
-    fuels: new Map(
-      all.map((u) => [String(u.elexonBmUnit), typeof u.fuelType === "string" ? u.fuelType : ""]),
-    ),
+    fuels: new Map([
+      ...all.map((u) => [String(u.elexonBmUnit), text(u.fuelType)] as const),
+      ...stations.flatMap((s) => s.units.map((u) => [u, CALLED[s.kind] ?? "OTHER"] as const)),
+    ]),
     allowed: new Map(all.map((u) => [String(u.elexonBmUnit), Number(u.generationCapacity ?? 0)])),
   };
 }
@@ -436,6 +447,62 @@ export async function fetchUnits(
     if (out[unit] || mw.some(Boolean)) out[unit] = { ...out[unit], mw, ...(about && { about }) };
   }
   return out;
+}
+
+/** The least a unit can give and still be worth a place on the map, MW */
+export const WORTH_IT = 20;
+/** Units that are all in one place. The others are suppliers, cables abroad, and lots of small things counted as one */
+const ONE_PLACE = /^[TEM]_[^_]/;
+/** A unit's name without its number, which a station's units usually share: T_EACWO-1 and T_EACWO-2 */
+const stem = (unit: string) => unit.replace(/-?\d+[A-Z]?$/, "");
+
+/** A unit that isn't on the map. */
+export type Unlisted = {
+  unit: string;
+  name: string;
+  company: string;
+  fuel: string;
+  /** The most it's allowed to give, and the most it said it could on the day, MW */
+  allowed: number;
+  able: number;
+  /** Stations it looks to be part of, going by its name */
+  sites: string[];
+};
+
+/** Units Elexon has that no station does, biggest first: any that could run that day, and any that look to be part of a station there is. */
+export async function fetchUnlisted(
+  date: string,
+  stations: readonly (Listed & { name: string })[],
+): Promise<Unlisted[]> {
+  const ours = new Map(stations.flatMap((s) => s.units.map((u) => [u, s.name] as const)));
+  const others = (await rows(LISTING)).filter(
+    (u) =>
+      ONE_PLACE.test(String(u.elexonBmUnit)) &&
+      !ours.has(String(u.elexonBmUnit)) &&
+      Number(u.generationCapacity ?? 0) >= WORTH_IT,
+  );
+  const able = await forUnits(
+    others.map((u) => String(u.elexonBmUnit)),
+    `datasets/MELS/stream?from=${shift(date, -1)}T22:30Z&to=${shift(date, 1)}T00:30Z`,
+  );
+  return others
+    .map((u) => {
+      const unit = String(u.elexonBmUnit);
+      const levels = able.filter((r) => r.bmUnit === unit && r.settlementDate === date);
+      return {
+        unit,
+        name: text(u.bmUnitName),
+        company: text(u.leadPartyName),
+        fuel: text(u.fuelType),
+        allowed: Number(u.generationCapacity),
+        able: Math.max(0, ...levels.flatMap((r) => [Number(r.levelFrom), Number(r.levelTo)])),
+        sites: [
+          ...new Set([...ours].flatMap(([o, site]) => (stem(o) === stem(unit) ? [site] : []))),
+        ],
+      };
+    })
+    .filter((u) => u.able >= WORTH_IT || u.sites.length)
+    .toSorted((a, b) => b.allowed - a.allowed || (a.unit < b.unit ? -1 : 1));
 }
 
 /**

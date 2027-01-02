@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchDay, limits, metersOrPlans, shortHalves } from "@/lib/elexon";
+import {
+  fetchDay,
+  fetchUnlisted,
+  limits,
+  metersOrPlans,
+  shortHalves,
+  unitListings,
+} from "@/lib/elexon";
 
 const date = "2026-04-08";
 const halves = Array.from({ length: 48 }, (_, i) => i);
@@ -8,9 +15,18 @@ const halves = Array.from({ length: 48 }, (_, i) => i);
 const elexon = ({
   mix = (_, mw) => mw,
   sun = () => [{ at: "12:00", mw: 5000 }],
+  listing = [],
+  told = [],
+  able = {},
 }: {
   mix?: (i: number, mw: number) => number;
   sun?: (i: number) => { at: string; mw: number }[];
+  /** Elexon's list of units */
+  listing?: object[];
+  /** MWh each unit was told to generate less, all in the first half hour */
+  told?: { bmUnit: string; mwh: number }[];
+  /** The most each unit said it could give, MW */
+  able?: Record<string, number>;
 }) =>
   vi.stubGlobal("fetch", (url: string) => {
     const each = (row: (i: number) => object[]) =>
@@ -48,6 +64,27 @@ const elexon = ({
     if (url.includes("forecast")) {
       return Response.json({ data: each(() => [{ generation: 9000 }]) });
     }
+    if (url.includes("bmunits/all")) return Response.json(listing);
+    if (url.includes("volumes/all/bid")) {
+      return Response.json({
+        data: told.map(({ bmUnit, mwh }) => ({
+          bmUnit,
+          dataType: "Tagged",
+          settlementPeriod: 1,
+          totalVolumeAccepted: -mwh,
+        })),
+      });
+    }
+    if (url.includes("MELS")) {
+      return Response.json(
+        Object.entries(able).map(([bmUnit, mw]) => ({
+          bmUnit,
+          settlementDate: date,
+          levelFrom: 0,
+          levelTo: mw,
+        })),
+      );
+    }
     return Response.json({ data: [] });
   });
 afterEach(() => void vi.unstubAllGlobals());
@@ -69,6 +106,62 @@ describe("a day from Elexon", () => {
     expect(made.gas).toEqual(halves.map(() => 8));
     expect(made.other).toEqual(halves.map(() => 2));
     expect(made.abroad).toEqual(halves.map(() => 1));
+  });
+});
+
+describe("Elexon’s list of units", () => {
+  const station = { id: 1, name: "New Wind", kind: "wind" as const, units: ["T_NEWWO-1"] };
+
+  it("doesn’t have to say that a station’s a wind farm for what it was turned down by to count", async () => {
+    elexon({
+      listing: [
+        { elexonBmUnit: "T_NEWWO-1", fuelType: null },
+        { elexonBmUnit: "T_OLDWO-1", fuelType: "WIND" },
+        { elexonBmUnit: "T_GAS-1", fuelType: "CCGT" },
+      ],
+      told: [
+        { bmUnit: "T_NEWWO-1", mwh: 3000 },
+        { bmUnit: "T_OLDWO-1", mwh: 1000 },
+        { bmUnit: "T_GAS-1", mwh: 500 },
+      ],
+    });
+    const { fuels } = await unitListings([station]);
+    expect((await fetchDay(date, fuels, true)).grid.windOff).toBe(4);
+  });
+
+  const unit = (elexonBmUnit: string, mw: number) => ({
+    elexonBmUnit,
+    generationCapacity: String(mw),
+    fuelType: null,
+    bmUnitName: null,
+    leadPartyName: "Somebody",
+  });
+  const unlisted = async (mw: Record<string, number>, able: Record<string, number>) => {
+    elexon({ listing: Object.entries(mw).map(([name, n]) => unit(name, n)), able });
+    return (await fetchUnlisted(date, [station])).map(({ unit: name, sites }) => [name, sites]);
+  };
+
+  it("gives away the units that aren’t on the map and are up and running", async () => {
+    expect(
+      await unlisted(
+        { "T_NEWWO-1": 300, "T_BATT-1": 50, "E_BIG-1": 200, "T_SMALL-1": 9, "T_IDLE-1": 80 },
+        { "T_NEWWO-1": 300, "T_BATT-1": 50, "E_BIG-1": 200, "T_SMALL-1": 9 },
+      ),
+    ).toEqual([
+      ["E_BIG-1", []],
+      ["T_BATT-1", []],
+    ]);
+  });
+
+  it("knows another part of a station by its name, running or not", async () => {
+    expect(await unlisted({ "T_NEWWO-2": 300, "T_NEWWOOD-1": 300 }, {})).toEqual([
+      ["T_NEWWO-2", ["New Wind"]],
+    ]);
+  });
+
+  it("leaves out suppliers, cables and lots of small things counted as one", async () => {
+    const all = { "2__ASOLD000": 90, "I_IFG-SOLD1": 500, V__PSOLD001: 60, C__PSOLD001: 60 };
+    expect(await unlisted(all, all)).toEqual([]);
   });
 });
 

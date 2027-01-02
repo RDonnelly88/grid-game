@@ -11,6 +11,9 @@
  * A day that has nothing filling up in it is fetched again, as there's always a battery that is. The newest go
  * first, and only so many at a time, so it can take a few runs to get round them all.
  *
+ * When a station's added, or its units are changed, the last year's fetched again and only what that station did
+ * is put in. Those rows are marked late, and go over the top of whatever the day had for it.
+ *
  * It logs in as gridgame_loader, with LOADER_DATABASE_URL.
  */
 import postgres from "postgres";
@@ -31,7 +34,7 @@ const FIRST = "2025-12-30";
 const METERED = 8;
 const CORRECTED = 30;
 /** When what's made of Elexon's figures last changed. A day that was fetched before then is fetched again */
-const READ_SINCE = "2027-01-02T10:30:00Z";
+const READ_SINCE = "2027-01-02T17:30:00Z";
 /** As many days as are gone back over in one run. It's the whole year, so one day's never read differently from the next */
 const AT_ONCE = 400;
 
@@ -60,6 +63,10 @@ type Due = {
   corrected: boolean;
   /** Whether what's kept for it has anything charging */
   filling: boolean;
+};
+type Behind = Pick<Due, "date" | "day" | "age" | "metered"> & {
+  /** The stations that have been added or changed since it was read */
+  changed: number[];
 };
 
 /** A day's rows, one to a station, leaving out any that did nothing at all. */
@@ -115,8 +122,24 @@ async function each<T extends { date: string }>(
 
 const today = sql`(now() at time zone 'Europe/London')::date`;
 
+/** What a station that did nothing gets when it's late, so the day's not gone back to again. */
+const nothing = (date: string, station: number) => ({
+  date,
+  station,
+  mw: null,
+  down: null,
+  up: null,
+  down_paid: 0,
+  up_paid: 0,
+  mwh: 0,
+  earned: 0,
+  most: 0,
+  about: false,
+});
+
 try {
-  const { fuels, allowed } = await unitListings();
+  const stations = await sql<Listed[]>`select id, kind, units from gridgame.stations order by id`;
+  const { fuels, allowed } = await unitListings(stations);
   const due = await sql<{ date: string; age: number }[]>`
     select d::date::text as date, ${today} - d::date as age from generate_series(${FIRST}::date, ${today} - 1, interval '1 day') d
     where not exists (select from gridgame.days x where x.date = d::date) order by d`;
@@ -132,17 +155,10 @@ try {
     await sql`insert into gridgame.days (date, day) values (${date}, ${sql.json(await fetchDay(date, fuels, false))})`;
   });
 
-  const stations = await sql<Listed[]>`select id, kind, units from gridgame.stations order by id`;
-  const wanted = await sql<Due[]>`
-    select * from (
-      select d.date::text as date, d.day, ${today} - d.date as age, count(s.station) > 0 as held, coalesce(bool_or(not s.about), false) as metered,
-        coalesce(bool_or(not s.about and (s.fetched_at at time zone 'Europe/London')::date - d.date >= ${CORRECTED}), false) as corrected,
-        coalesce(bool_or(0 > any (s.mw)), false) as filling
-      from (select distinct on (date) date, day from gridgame.days order by date, fetched_at desc) d
-      left join gridgame.station_days s using (date) group by d.date, d.day
-    ) x where not held or (age >= ${METERED} and not metered) or (age >= ${CORRECTED} and not corrected) or not filling order by date desc limit ${AT_ONCE}`;
-  await each("Stations", wanted, async ({ date, day, age, held, filling }) => {
-    const read = async (metered: boolean) =>
+  /** Gives what it takes to read all the stations' day, from the meters or from the plans. */
+  const reading =
+    ({ date, day }: Pick<Due, "date" | "day">) =>
+    async (metered: boolean) =>
       together(
         date,
         day,
@@ -154,10 +170,41 @@ try {
         ),
         stations,
       );
-    const made = await metersOrPlans(read, { due: age >= METERED, kept: held && filling });
-    await sql`
-        insert into gridgame.station_days (date, station, mw, down, up, down_paid, up_paid, mwh, earned, most, about)
-        select * from jsonb_to_recordset(${sql.json(made)}) as r (date date, station smallint, mw smallint[], down smallint[], up smallint[], down_paid integer, up_paid integer, mwh numeric, earned numeric, most smallint, about boolean)`;
+  const add = (made: ReturnType<typeof together>, late: boolean) => sql`
+    insert into gridgame.station_days (date, station, mw, down, up, down_paid, up_paid, mwh, earned, most, about, late)
+    select r.*, ${late} from jsonb_to_recordset(${sql.json(made)}) as r (date date, station smallint, mw smallint[], down smallint[], up smallint[], down_paid integer, up_paid integer, mwh numeric, earned numeric, most smallint, about boolean)`;
+
+  const wanted = await sql<Due[]>`
+    select * from (
+      select d.date::text as date, d.day, ${today} - d.date as age, count(s.station) > 0 as held, coalesce(bool_or(not s.about), false) as metered,
+        coalesce(bool_or(not s.about and (s.fetched_at at time zone 'Europe/London')::date - d.date >= ${CORRECTED}), false) as corrected,
+        coalesce(bool_or(0 > any (s.mw)), false) as filling
+      from (select distinct on (date) date, day from gridgame.days order by date, fetched_at desc) d
+      left join gridgame.station_days s on s.date = d.date and not s.late group by d.date, d.day
+    ) x where not held or (age >= ${METERED} and not metered) or (age >= ${CORRECTED} and not corrected) or not filling order by date desc limit ${AT_ONCE}`;
+  await each("Stations", wanted, async (due) => {
+    const { age, held, filling } = due;
+    await add(
+      await metersOrPlans(reading(due), { due: age >= METERED, kept: held && filling }),
+      false,
+    );
+  });
+
+  const behind = await sql<Behind[]>`
+    select d.date::text as date, d.day, ${today} - d.date as age, g.metered, array_agg(s.id::int order by s.id) as changed
+    from (select distinct on (date) date, day from gridgame.days where date >= ${today} - 366 order by date, fetched_at desc) d
+    join (select date, max(fetched_at) as at, bool_or(not about) as metered from gridgame.station_days where not late group by date) g using (date)
+    join gridgame.stations s on s.changed_at > g.at
+    where not exists (select from gridgame.station_days x where x.date = d.date and x.station = s.id and x.late and x.fetched_at > s.changed_at)
+    group by d.date, d.day, g.metered order by d.date desc limit ${AT_ONCE}`;
+  await each("Changed stations", behind, async (due) => {
+    const { date, age, metered, changed } = due;
+    // If its meters have been read before then they can be again, so the plans won't do
+    const all = await metersOrPlans(reading(due), { due: age >= METERED, kept: metered });
+    await add(
+      changed.map((id) => all.find((r) => r.station === id) ?? nothing(date, id)),
+      true,
+    );
   });
 } catch (error) {
   // Only the message, never the error itself, which can carry the connection string
