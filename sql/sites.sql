@@ -1,6 +1,9 @@
--- Sites added to gridgame.stations since the first lot, and where what it says about each of them came from. Run it
--- with the project's postgres login after schema.sql, then run the daily job, which goes back and gets the past year
--- for them. Safe to run again.
+-- Sites added to gridgame.stations since the first lot, and what's been put right in the first lot, with where it all
+-- came from. Run it with the project's postgres login after schema.sql, then run the daily job, which goes back and
+-- gets the past year for them. Safe to run again.
+--
+-- Merge a change to this before running it. Builds are locked to the sites there were, so any that start between
+-- running it and the daily job finishing will fail.
 --
 -- Most of it's from two of NESO's registers, which are at neso.energy/data-portal under its Open Data Licence:
 --   CMR, the Capacity Market Register, has an address and an OS grid reference for each, to the nearest 100 m. The
@@ -63,6 +66,11 @@ update gridgame.stations set units = array_append(units, 'T_EACWO-2')
 -- Bumpers Farm, Ilmer HP27 9RE, SP 767 060
 update gridgame.stations set units = array_append(units, 'E_THMRB-1')
   where name = 'Ilmer Lane battery' and not 'E_THMRB-1' = any (units);
+
+-- The first lot has these as gas. CMR has them all as battery storage: CDBLK5, CDTOR5, CDWIN4, CDSWI5, and ORS004,
+-- which names Carnegie Road's unit. Their meters agree, as each takes in about as much as it gives out
+update gridgame.stations set kind = 'battery', name = name || ' battery'
+  where kind = 'gas' and name in ('Blackpool', 'Torquay', 'Winchester', 'Swindon', 'Carnegie Road');
 
 -- Elexon has these three too, and there's no kind for what they burn. CMR has Grain's two small turbines on diesel
 -- (GRGT71 and GRGT74), and Peakgen's engines in Peterborough on biomass in one place and diesel in another (PB2023):

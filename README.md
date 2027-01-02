@@ -119,7 +119,7 @@ Each morning the same job looks through Elexon's list for units that aren't in `
 naming any that could give 20 MW or more, or that look to be part of a site that's there. Each is only brought up once.
 Somebody has to say what it is and where, so it's added by hand, in `sql/sites.sql`, beside where that came from. Once
 that's been run on the database, the next run of the job gets its past year, and does the same for a site that's had its
-units changed.
+units changed, or what it runs on. It reads the country's wind and gas again as well, as they go by the same list.
 
 What's happening right now and tomorrow's forecast aren't in the database. `app/now` and `app/forecast` ask Elexon for
 them, and so does `app/since` for any day that's finished since the site was built, as yesterday's there before the

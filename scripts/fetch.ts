@@ -11,8 +11,9 @@
  * A day that has nothing filling up in it is fetched again, as there's always a battery that is. The newest go
  * first, and only so many at a time, so it can take a few runs to get round them all.
  *
- * When a station's added, or its units are changed, the last year's fetched again and only what that station did
- * is put in. Those rows are marked late, and go over the top of whatever the day had for it.
+ * When a station's added, or its units or what it runs on are changed, the last year's fetched again and only what
+ * that station did is put in. Those rows are marked late, and go over the top of whatever the day had for it. The
+ * country's own figures are fetched again too, as how much wind and gas was turned up or down goes by the stations.
  *
  * It logs in as gridgame_loader, with LOADER_DATABASE_URL.
  */
@@ -150,7 +151,7 @@ try {
   });
 
   const again = await sql<{ date: string }[]>`
-    select date::text from gridgame.days group by date having max(fetched_at) < ${READ_SINCE} order by date desc limit ${AT_ONCE}`;
+    select date::text from gridgame.days group by date having max(fetched_at) < greatest(${READ_SINCE}, (select max(changed_at) from gridgame.stations)) order by date desc limit ${AT_ONCE}`;
   await each("Days again", again, async ({ date }) => {
     await sql`insert into gridgame.days (date, day) values (${date}, ${sql.json(await fetchDay(date, fuels, false))})`;
   });
