@@ -91,6 +91,9 @@ const back = (d: Power, m: Made) => out(d, m).map((gw, i) => Math.max(0, gw - d.
 const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
 export const mean = (all: number[]) => sum(all) / all.length;
 
+/** GWh that the country used. */
+export const usedGwh = (d: Power) => sum(MADE.map((m) => sum(d.made[m]))) / 2;
+
 /** GW from each, and GW going the other way, at every step along a chart. */
 export type Flows = Record<"from" | "to", Record<Made, number[]>>;
 const each = (of: (m: Made) => number[]) =>
@@ -106,26 +109,26 @@ export const flowsOver = (days: Power[]): Flows => ({
   to: each((m) => days.map((d) => mean(back(d, m)))),
 });
 
-/** The same, with each step evened out over the three either side of it. */
-export const evened = ({ from, to }: Flows): Flows => {
-  const even = (way: Flows["from"]) =>
-    each((m) => way[m].map((_, i) => mean(way[m].slice(Math.max(0, i - 3), i + 4))));
-  return { from: even(from), to: even(to) };
-};
+/** Each step evened out over the three either side of it, so a day comes out as its week. */
+export const even = (all: number[]) =>
+  all.map((_, i) => mean(all.slice(Math.max(0, i - 3), i + 4)));
+export const evened = ({ from, to }: Flows): Flows => ({
+  from: each((m) => even(from[m])),
+  to: each((m) => even(to[m])),
+});
 
 /** GWh over the day. What went abroad, or on filling something up, isn't taken off. */
 export const gwh = (d: Power, what: Made) => sum(out(d, what)) / 2;
 export const allGwh = (d: Power) => MADE.reduce((n, m) => n + gwh(d, m), 0);
-export const share = (d: Power, what: Made) => gwh(d, what) / allGwh(d);
 /** GWh of wind, as forecast the day before. */
 export const forecastGwh = (d: Pick<Day, "forecast">) => sum(d.forecast);
 
 /** The day's average price, £/MWh. */
 export const average = (d: Pick<Day, "price">) => mean(d.price);
 /** The average over a run of days, every half hour counting the same. */
-export const averageOver = (days: Day[]) => mean(days.flatMap((d) => d.price));
+export const averageOver = (days: Pick<Day, "price">[]) => mean(days.flatMap((d) => d.price));
 /** What each MWh of it fetched over a run of days: the price in each half hour, counted by how much was generated in it. */
-export function earnedOver(days: Day[], what: Made) {
+export function earnedOver(days: (Power & Pick<Day, "price">)[], what: Made) {
   let [paid, all] = [0, 0];
   for (const d of days) {
     for (const [i, gw] of out(d, what).entries()) {
@@ -135,13 +138,25 @@ export function earnedOver(days: Day[], what: Made) {
   }
   return all ? paid / all : 0;
 }
-export const earned = (d: Day, what: Made) => earnedOver([d], what);
+export const earned = (d: Power & Pick<Day, "price">, what: Made) => earnedOver([d], what);
 
 /** 5:30pm, for a half hour of the day. */
 export function clock(half: number) {
   const h = Math.floor(half / 2) % 24;
   return `${h % 12 || 12}${half % 2 ? ":30" : ""}${h < 12 ? "am" : "pm"}`;
 }
+const [MONTH, MON] = (["long", "short"] as const).map(
+  (month) => new Intl.DateTimeFormat("en-GB", { month, timeZone: "UTC" }),
+);
+/** January, from any date in it, or just 2026-01. */
+export const monthName = (date: string) => MONTH.format(new Date(`${date.slice(0, 7)}-01T00:00Z`));
+/** Jan */
+export const shortMonth = (date: string) => MON.format(new Date(`${date.slice(0, 7)}-01T00:00Z`));
+
+const WHOLE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+/** 1 January 2027 */
+export const dated = (date: string) => WHOLE.format(new Date(`${date}T00:00Z`));
+
 const WHEN = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",

@@ -1,5 +1,13 @@
-import { withStores, type Fetched, type Forecast } from "./day";
-import { isStore, storesIn, type Listed, type Live, type Shift } from "./station";
+import { withStores, type Day, type Fetched, type Forecast } from "./day";
+import {
+  gridFrom,
+  isStore,
+  storesIn,
+  type Listed,
+  type Live,
+  type Shift,
+  type StationDay,
+} from "./station";
 
 /*
  * A day from Elexon's public data. No key's needed, and it has to be credited:
@@ -133,14 +141,15 @@ async function solarShare(date: string, rest: number[]) {
   });
 }
 
-/** The fuel each unit runs on, by its name. */
-export async function unitFuels() {
-  return new Map(
-    (await rows("reference/bmunits/all")).map((u) => [
-      String(u.elexonBmUnit),
-      typeof u.fuelType === "string" ? u.fuelType : "",
-    ]),
-  );
+/** What each unit's down as, by its name: the fuel it runs on, and the most it's allowed to give, in MW. */
+export async function unitListings() {
+  const all = await rows("reference/bmunits/all");
+  return {
+    fuels: new Map(
+      all.map((u) => [String(u.elexonBmUnit), typeof u.fuelType === "string" ? u.fuelType : ""]),
+    ),
+    allowed: new Map(all.map((u) => [String(u.elexonBmUnit), Number(u.generationCapacity ?? 0)])),
+  };
 }
 
 /** A day. If it has to be whole, then one with any gaps in it is an error, as they may only be late. */
@@ -277,6 +286,17 @@ const FIRST_READING = "II";
 const unreadable = (mw: number | null | undefined, plan: number) =>
   plan >= UNREAD.mw && (!mw || mw < -Math.max(UNREAD.mw, plan / 2));
 
+/**
+ * So far over the most it could give that the meter's wrong. Being a bit over happens, but once it's known to be
+ * wrong, nothing over the top that day is believed.
+ */
+const TOO_MUCH = { times: 1.4, mw: 40 };
+const A_BIT = 1.05;
+const impossible = (read: number[], most: number) => {
+  const wrong = read.some((mw) => mw > most * TOO_MUCH.times && mw > most + TOO_MUCH.mw);
+  return read.map((mw) => wrong && mw > most * A_BIT);
+};
+
 const MINUTE = 60_000;
 /**
  * The most each unit says it could give, in MW, averaged over some minutes from a start. One that breaks down says
@@ -306,9 +326,16 @@ export function limits(notices: Row[], start: number, minutes: number) {
 /**
  * Every unit's day. Each has to say what it's about to run at, and that plus what it was then told to
  * change by is out by the next morning, and close, so long as it's no more than it said it could give. What the meters read takes about a week, and gets
- * corrected for months. Where one plainly hasn't been read, it's the plan that's used, and it says so.
+ * corrected for months. Where one plainly hasn't been read, or reads more than the unit can give, it's the plan
+ * that's used, and it says so.
  */
-export async function fetchUnits(date: string, units: string[], metered: boolean) {
+export async function fetchUnits(
+  date: string,
+  units: string[],
+  metered: boolean,
+  /** The most each is allowed to give, for telling a meter that can't be right */
+  allowed = new Map<string, number>(),
+) {
   const out: Record<string, Unit> = {};
   const wanted = new Set(units);
   const half = halvesIn(date);
@@ -365,6 +392,12 @@ export async function fetchUnits(date: string, units: string[], metered: boolean
   }
   if (!Object.keys(plans).length) throw new Error("No plans in yet");
   const limit = limits(able, midnight(date), half * 30);
+  // The more of what it's allowed to give and what it said it could, as either can be out of date
+  const mostOf = (unit: string) =>
+    Math.max(
+      allowed.get(unit) || Infinity,
+      ...able.flatMap((r) => (r.bmUnit === unit ? [Number(r.levelFrom), Number(r.levelTo)] : [])),
+    );
   const planned = (unit: string, i: number) =>
     Math.min(
       limit(unit, i * 30, i * 30 + 30),
@@ -390,9 +423,15 @@ export async function fetchUnits(date: string, units: string[], metered: boolean
     const unread = plan.map(
       (n, i) => (first.has(unit) || !read[unit]) && unreadable(read[unit]?.[i], n),
     );
-    const about = !metered || unread.filter(Boolean).length >= UNREAD.halves;
+    const most = mostOf(unit);
+    const wrong = impossible(
+      plan.map((_, i) => read[unit]?.[i] ?? 0),
+      most,
+    );
+    const missing = unread.filter(Boolean).length >= UNREAD.halves;
+    const about = !metered || missing || wrong.some(Boolean);
     const mw = plan.map((n, i) =>
-      Math.round(!metered || (about && unread[i]) ? n : (read[unit]?.[i] ?? 0)),
+      Math.round(!metered || (missing && unread[i]) || wrong[i] ? n : (read[unit]?.[i] ?? 0)),
     );
     if (out[unit] || mw.some(Boolean)) out[unit] = { ...out[unit], mw, ...(about && { about }) };
   }
@@ -429,6 +468,29 @@ export function inStations(
     };
   }
   return out;
+}
+
+/** A day that's over, and what every station did in it, for before it's in with the rest. */
+export async function fetchOver(
+  date: string,
+  stations: readonly Listed[],
+  fuels: Map<string, string>,
+  whole: boolean,
+): Promise<{ day: Day; station: StationDay }> {
+  const [day, units] = await Promise.all([
+    fetchDay(date, fuels, whole),
+    fetchUnits(
+      date,
+      stations.flatMap((s) => s.units),
+      false,
+    ),
+  ]);
+  const halves = day.price.length;
+  const all = inStations(units, stations, halves);
+  return {
+    day: { ...day, ...withStores(day.made, storesIn(all, stations, halves)) },
+    station: { date, planned: true, all },
+  };
 }
 
 /** What each unit planned to run at in one moment, and what it was to run at once it had been told to change. MW */
@@ -601,6 +663,7 @@ export async function fetchLive(stations: readonly Listed[], now = new Date()): 
       },
       storesIn(shifts, stations, at + 1),
     ),
+    grid: gridFrom(shifts, stations),
     all: shifts,
   };
 }

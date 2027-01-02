@@ -10,22 +10,28 @@ import { StationMap } from "@/components/map";
 import { timeOf } from "@/components/now";
 import { Card, PageHead, WIDE, Waiting } from "@/components/ui";
 import { useView, type Looking } from "@/hooks/use-view";
-import { average, averageOver, dayName, gwh, type Day } from "@/lib/day";
-import { look } from "@/lib/looking";
-import { useLive } from "@/lib/queries";
+import { average, averageOver, clock, dated, dayName, gwh, type Day } from "@/lib/day";
+import { look, type Show } from "@/lib/looking";
+import { useLive, useStations } from "@/lib/queries";
 import type { Live } from "@/lib/station";
 import { num, pounds } from "@/lib/units";
+
+/** What was going on in one half hour. */
+const during = (d: Pick<Day, "made" | "price">, at: number) =>
+  `${num(d.made.wind[at], 1)} GW of wind, ${num(d.made.gas[at], 1)} GW of gas, and ${pounds(d.price[at])} a MWh.`;
 
 function Today({
   days,
   live,
   stale,
   looking,
+  show,
 }: {
   days: Day[];
   live: Live;
   stale: boolean;
   looking: Looking;
+  show: Show;
 }) {
   const last = live.price.length - 1;
   // Nothing's been picked until it has, so it stays on now as the day moves on
@@ -33,21 +39,24 @@ function Today({
   const play = usePlaying(live.price.length, at === "now" ? last : at, (to) =>
     setAt(to === last ? "now" : to),
   );
+  // There's no slider for what they earned
+  const then = show !== "earned" && at !== null && at !== "now" ? at : null;
   return (
     <>
-      <p className="font-semibold" role="status">
-        At {timeOf(live.at)}: {num(live.made.wind[last], 1)} GW of wind,{" "}
-        {num(live.made.gas[last], 1)} GW of gas, and {pounds(live.price[last])} a MWh.
+      <p className="font-semibold" role={then === null ? "status" : undefined}>
+        At {then === null ? timeOf(live.at) : clock(then)}: {during(live, then ?? last)}
         {stale && " That’s the last we heard."}
       </p>
-      <StationMap days={days} day={live} live={live} play={play} looking={looking} />
+      <StationMap days={days} day={live} live={live} play={play} looking={looking} show={show} />
     </>
   );
 }
 
-function Now({ days, looking }: { days: Day[]; looking: Looking }) {
+function Now({ days, looking, show }: { days: Day[]; looking: Looking; show: Show }) {
   const { data: live, isError, refetch } = useLive();
-  if (live) return <Today days={days} live={live} stale={isError} looking={looking} />;
+  if (live) {
+    return <Today days={days} live={live} stale={isError} looking={looking} show={show} />;
+  }
   return (
     <Waiting
       failed={isError && "Elexon’s not picking up. The days that have been are all still here."}
@@ -58,12 +67,25 @@ function Now({ days, looking }: { days: Day[]; looking: Looking }) {
   );
 }
 
-function OneDay({ days, day, looking }: { days: Day[]; day: Day; looking: Looking }) {
+function OneDay({
+  days,
+  day,
+  looking,
+  show,
+}: {
+  days: Day[];
+  day: Day;
+  looking: Looking;
+  show: Show;
+}) {
   const [at, setAt] = useState<number | null>(null);
   return (
     <>
       <p className="font-semibold">
-        {dayName(day.date)}: {num(gwh(day, "wind"))} GWh of wind, and {pounds(average(day))} a MWh.{" "}
+        {dayName(day.date)}
+        {at !== null && show !== "earned"
+          ? ` at ${clock(at)}: ${during(day, at)}`
+          : `: ${num(gwh(day, "wind"))} GWh of wind, and ${pounds(average(day))} a MWh.`}{" "}
         <Link
           href="/charts"
           onClick={() => look({ span: "day", date: day.date })}
@@ -77,20 +99,24 @@ function OneDay({ days, day, looking }: { days: Day[]; day: Day; looking: Lookin
         day={day}
         play={usePlaying(day.price.length, at, setAt)}
         looking={looking}
+        show={show}
       />
     </>
   );
 }
 
 const STILL = { at: null, running: false, toggle: () => {}, pick: () => {} };
-function AllYear({ days, looking }: { days: Day[]; looking: Looking }) {
+function AllYear({ days: all, looking, show }: { days: Day[]; looking: Looking; show: Show }) {
+  const { data: stations } = useStations();
+  // Yesterday might not be in with the rest of the year yet
+  const days = stations ? all.filter((d) => d.date <= stations.to) : all;
   return (
     <>
       <p className="font-semibold">
-        {dayName(days[0].date)} to {dayName(days[days.length - 1].date)}:{" "}
-        {pounds(averageOver(days))} a MWh on average.
+        {dated(days[0].date)} to {dated(days[days.length - 1].date)}: {pounds(averageOver(days))} a
+        MWh on average.
       </p>
-      <StationMap days={days} day={null} play={STILL} looking={looking} />
+      <StationMap days={days} day={null} play={STILL} looking={looking} show={show} />
     </>
   );
 }
@@ -109,18 +135,18 @@ export function MapPage() {
 }
 
 function Stations({ days }: { days: Day[] }) {
-  const { span, at, day } = useLooking(days);
+  const { span, at, day, show } = useLooking(days);
   // Kept here, so going from day to day stays on the same part of the map
   const looking = useView();
   return (
     <Card className="flex flex-col gap-4">
       <LookAt days={days} span={span} at={at} />
       {span === "now" ? (
-        <Now days={days} looking={looking} />
+        <Now days={days} looking={looking} show={show} />
       ) : span === "day" ? (
-        <OneDay key={day.date} days={days} day={day} looking={looking} />
+        <OneDay key={day.date} days={days} day={day} looking={looking} show={show} />
       ) : (
-        <AllYear days={days} looking={looking} />
+        <AllYear days={days} looking={looking} show={show} />
       )}
     </Card>
   );

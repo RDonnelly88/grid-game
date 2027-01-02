@@ -105,7 +105,8 @@ const Cloud = ({
   />
 );
 
-const SCARF = ["#00897b", "#ffffff", "#00897b", "#ffffff", "#00897b"];
+const [RED, YELLOW] = ["#e3202c", "#ffcb2e"];
+const SCARF = [RED, YELLOW, RED, YELLOW, RED];
 /** The wind, who's fast asleep when there isn't any. */
 function Turbine({ blow, spin }: { blow: Blow; spin: string }) {
   const out = { gale: -8, breezy: 14, light: 48, calm: 78 }[blow];
@@ -136,7 +137,7 @@ function Turbine({ blow, spin }: { blow: Blow; spin: string }) {
           </g>
         </g>
       </g>
-      <path d="M-15 -157q15 9 30 0v11q-15 9 -30 0Z" fill="#00897b" />
+      <path d="M-15 -157q15 9 30 0v11q-15 9 -30 0Z" fill={RED} />
       <circle cy="-176" r="27" fill="#ffffff" stroke="#b9d2d3" strokeWidth="2" />
       <g transform="translate(0 -176)">
         <Face mood={blow === "calm" ? "asleep" : blow === "gale" ? "thrilled" : "fine"} s={1.1} />

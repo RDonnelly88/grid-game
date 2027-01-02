@@ -60,7 +60,7 @@ test("one that turns up in the middle of a week asks before giving it up", async
 
 test("one for a week that’s no longer kept says so", async ({ page }) => {
   await page.goto("/week?week=2020-01-01&beat=300");
-  await expect(page.getByText("That week’s blown away.")).toBeVisible();
+  await expect(page.getByText("That week can’t be played.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Any old week" })).toBeVisible();
 });
 

@@ -24,6 +24,7 @@ const LIVE: Live = {
     MADE.map((m) => [m, each((GW as Partial<Record<string, number>>)[m] ?? 0)]),
   ) as Day["made"],
   gave: { pumped: each(0), battery: each(0.1) },
+  grid: { windOff: 12, windPaid: 0.3, gasOn: 9, gasPaid: 1.6, total: 2.1 },
   all: { 1: { mw: each(120), about: true } },
 };
 const forecast = (date: string): Forecast => ({
@@ -36,6 +37,7 @@ const forecast = (date: string): Forecast => ({
 export async function aDayOfItsOwn(page: Page) {
   await page.clock.setFixedTime(new Date(`${today}T12:10:00Z`));
   await page.route("**/now", (r) => r.fulfill({ json: LIVE }));
+  await page.route("**/since/*", (r) => r.fulfill({ json: { days: [], stations: [] } }));
   await page.route("**/forecast/*", (r) =>
     r.fulfill({ json: forecast(r.request().url().split("/").at(-1)!) }),
   );

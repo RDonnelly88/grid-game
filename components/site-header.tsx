@@ -52,7 +52,7 @@ export function SiteHeader() {
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/15 bg-bar pb-[env(safe-area-inset-bottom)] sm:static sm:z-auto sm:-mr-3 sm:flex sm:gap-1 sm:border-0 sm:pb-0"
         >
           {PAGES.map(({ href, name, icon: Icon, also }) => {
-            const here = path === href || path === also;
+            const here = path === href || path === also || path.startsWith(`${href}/`);
             return (
               <Link
                 key={href}

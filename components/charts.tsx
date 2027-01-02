@@ -1,186 +1,41 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { Quiet } from "@/components/ui";
 import {
+  Frame,
+  LEFT,
+  Line,
+  RIGHT,
+  alongDay,
+  alongDays,
+  colour,
+  stepped,
+  type Along,
+  type Scales,
+  type Time,
+} from "@/components/frame";
+import { useLookingAt } from "@/components/looking";
+import { Quiet, pressed } from "@/components/ui";
+import {
+  monthName,
   MADE,
   MADE_NAMES,
-  allGwh,
   average,
   averageOver,
   clock,
-  dayName,
   evened,
   flowsIn,
   flowsOver,
-  gwh,
+  mean,
   nameOf,
   type Day,
   type Flows,
   type Made,
 } from "@/lib/day";
-import { num, pounds } from "@/lib/units";
-
-export const colour = (m: Made) => `var(--source-${m})`;
-const LEFT = 42;
-const RIGHT = 6;
-
-/** How wide it's come out, so that what's drawn in it is never stretched. */
-export function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(340);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const watch = new ResizeObserver(() => setWidth(el.clientWidth));
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-  return { ref, width };
-}
-
-const step = (span: number, want: number) => {
-  const rough = span / want;
-  const ten = 10 ** Math.floor(Math.log10(rough));
-  return [1, 2, 5, 10].map((n) => n * ten).find((n) => n >= rough)!;
-};
-const ticks = (low: number, high: number, want: number) => {
-  const by = step(high - low, want);
-  const first = Math.ceil(low / by);
-  return Array.from({ length: Math.floor(high / by) - first + 1 }, (_, i) =>
-    Number(((first + i) * by).toFixed(2)),
-  );
-};
-
-/* ---------- What's along the bottom ---------- */
-
-/** How many steps there are, where to write something under them, and what each one's called. */
-type Along = {
-  steps: number;
-  marks: { at: number; name: string }[];
-  name: (i: number) => string;
-};
-
-const HOURS = [0, 12, 24, 36].map((at) => ({ at, name: clock(at).replace("12pm", "Midday") }));
-/** Today's drawn with room for the rest of it. The shortest day there is has 46. */
-export const alongDay = (halves: number): Along => ({
-  steps: halves < 46 ? 48 : halves,
-  marks: HOURS,
-  name: clock,
-});
-
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-const alongDays = (days: Day[]): Along => ({
-  steps: days.length,
-  marks: days.flatMap((d, at) =>
-    d.date.endsWith("-01") ? [{ at, name: MONTH.format(new Date(`${d.date}T00:00Z`)) }] : [],
-  ),
-  name: (i) => dayName(days[i].date),
-});
-
-/* ---------- The charts ---------- */
-
-type Time = { at: number | null; onAt: (at: number | null) => void };
-type Scales = { x: (i: number) => number; y: (v: number) => number; width: number };
-
-/** The axes, and the line that follows a finger along them. Every chart shares the one time. */
-export function Frame({
-  height,
-  low,
-  top,
-  lines = 4,
-  along,
-  filled,
-  at,
-  onAt,
-  label,
-  children,
-}: {
-  height: number;
-  low: number;
-  top: number;
-  lines?: number;
-  along: Along;
-  /** How many of the steps there's anything for */
-  filled: number;
-  label: string;
-  children: (to: Scales) => ReactNode;
-} & Time) {
-  const { ref, width } = useWidth();
-  const wide = width - LEFT - RIGHT;
-  const x = (i: number) => LEFT + (i / along.steps) * wide;
-  const y = (v: number) => 8 + ((top - v) / (top - low)) * (height - 32);
-  const point = (e: PointerEvent<SVGSVGElement>) => {
-    const px = e.clientX - e.currentTarget.getBoundingClientRect().left - LEFT;
-    onAt(Math.max(0, Math.min(filled - 1, Math.floor((px / wide) * along.steps))));
-  };
-  const every = Math.ceil((42 * along.marks.length) / wide);
-  return (
-    <div ref={ref}>
-      <svg
-        width={width}
-        height={height}
-        role="img"
-        aria-label={label}
-        className="block touch-pan-y select-none"
-        onPointerDown={point}
-        onPointerMove={(e) => (e.buttons || e.pointerType === "mouse") && point(e)}
-      >
-        {ticks(low, top, lines).map((t) => (
-          <g key={t}>
-            <line x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} className="stroke-edge" />
-            <text
-              x={LEFT - 6}
-              y={y(t) + 4}
-              textAnchor="end"
-              className="fill-muted text-[13px] tabular-nums"
-            >
-              {num(t, top - low < 3 && t % 1 ? 1 : 0)}
-            </text>
-          </g>
-        ))}
-        {children({ x, y, width })}
-        {low < 0 && (
-          <line
-            x1={LEFT}
-            x2={width - RIGHT}
-            y1={y(0)}
-            y2={y(0)}
-            className="stroke-text"
-            strokeWidth="1.500"
-          />
-        )}
-        {at !== null && (
-          <rect
-            x={x(at)}
-            y="4"
-            width={Math.max(2, x(1) - x(0))}
-            height={height - 26}
-            className="pointer-events-none fill-text"
-            opacity="0.28"
-          />
-        )}
-        {along.marks.map(
-          (m, i) =>
-            i % every === 0 &&
-            x(m.at) < width - 24 && (
-              <text
-                key={m.at}
-                x={x(m.at)}
-                y={height - 4}
-                textAnchor={m.at ? "middle" : "start"}
-                className="fill-muted text-[13px]"
-              >
-                {m.name}
-              </text>
-            ),
-        )}
-      </svg>
-    </div>
-  );
-}
+import { look } from "@/lib/looking";
+import { energy, num, pounds } from "@/lib/units";
 
 const outline = ({ x, y }: Scales, from: number[], to: number[]) => {
   const edge = (v: number[]) =>
@@ -190,11 +45,6 @@ const outline = ({ x, y }: Scales, from: number[], to: number[]) => {
     ]);
   return [...edge(to), ...edge(from).toReversed()].join(" ");
 };
-export const stepped = ({ x, y }: Scales, v: number[]) =>
-  v
-    .map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(n).toFixed(1)}H${x(i + 1).toFixed(1)}`)
-    .join("");
-
 type Layer = { m: Made; from: number[]; to: number[] };
 /** One on top of another, up from nothing, or down from it. */
 function stack(which: readonly Made[], of: Record<Made, number[]>, way: 1 | -1): Layer[] {
@@ -229,8 +79,8 @@ const STORES = ["pumped", "battery"] as const;
 function MixChart({ flows, along, at, onAt }: Drawn) {
   const [up, down] = [stack(MADE, flows.from, 1), stack(SENT, flows.to, -1)];
   const filled = reach(up).length;
-  const top = Math.max(...reach(up)) * 1.04;
-  const low = Math.min(0, ...reach(down)) * 1.05;
+  const top = Math.max(...reach(up));
+  const low = Math.min(0, ...reach(down));
   const near = Math.ceil(filled / 16);
   /** Where there's most room for its name, and how much there is there */
   const roomiest = ({ from, to }: Layer) => {
@@ -262,11 +112,16 @@ function MixChart({ flows, along, at, onAt }: Drawn) {
           </g>
           {up.map((l) => {
             const { mid, gw, middle } = roomiest(l);
+            const name = SHORT[l.m] ?? MADE_NAMES[l.m];
+            // Near enough how far it reaches either side of its middle
+            const reaches = name.length * 4.4;
+            const [first, last] = [to.x(0) + reaches, to.x(filled) - reaches];
             return (
-              to.y(0) - to.y(gw) > 22 && (
+              to.y(0) - to.y(gw) > 22 &&
+              first <= last && (
                 <text
                   key={l.m}
-                  x={Math.max(LEFT + 32, to.x(mid + 0.5))}
+                  x={Math.min(last, Math.max(first, to.x(mid + 0.5)))}
                   y={to.y(middle) + 5}
                   textAnchor="middle"
                   fill="#ffffff"
@@ -275,7 +130,7 @@ function MixChart({ flows, along, at, onAt }: Drawn) {
                   paintOrder="stroke"
                   className="pointer-events-none text-[14px] font-bold"
                 >
-                  {SHORT[l.m] ?? MADE_NAMES[l.m]}
+                  {name}
                 </text>
               )
             );
@@ -289,8 +144,8 @@ function MixChart({ flows, along, at, onAt }: Drawn) {
 /** Batteries and pumped hydro on their own, as they're hard to see next to everything else. */
 function StoreChart({ flows, along, at, onAt }: Drawn) {
   const [up, down] = [stack(STORES, flows.from, 1), stack(STORES, flows.to, -1)];
-  const top = Math.max(0.5, ...reach(up)) * 1.1;
-  const low = Math.min(0, ...reach(down)) * 1.1;
+  const top = Math.max(0.5, ...reach(up));
+  const low = Math.min(0, ...reach(down));
   return (
     <Frame
       height={140}
@@ -313,7 +168,37 @@ function StoreChart({ flows, along, at, onAt }: Drawn) {
   );
 }
 
-function PriceChart({
+/** Nobody can tell a cable or another country's power stations what to do */
+const TOLD = ["wind", "solar", "nuclear", "other", "gas", "pumped", "battery"] as const;
+
+/** What the grid told everybody to change: more over the line, and less under it. */
+function ToldChart({ flows, along, at, onAt }: Drawn) {
+  const [up, down] = [stack(TOLD, flows.from, 1), stack(TOLD, flows.to, -1)];
+  const [most, least] = [Math.max(...reach(up)), Math.min(...reach(down))];
+  const filled = reach(up).length;
+  return (
+    <Frame
+      height={172}
+      low={Math.min(-0.5, least)}
+      top={Math.max(0.5, most)}
+      lines={5}
+      along={along}
+      filled={filled}
+      at={at}
+      onAt={onAt}
+      label={`What the grid told power stations to change, in GW: up to ${num(most, 1)} GW more, and up to ${num(-least, 1)} GW less.`}
+    >
+      {(to) => (
+        <>
+          <Bands layers={up} to={to} />
+          <Bands layers={down} to={to} />
+        </>
+      )}
+    </Frame>
+  );
+}
+
+export function PriceChart({
   price,
   system,
   avg,
@@ -330,8 +215,9 @@ function PriceChart({
   return (
     <Frame
       height={164}
-      low={least < 0 ? least - (most - least) * 0.08 : 0}
-      top={most + (most - least) * 0.14}
+      low={least}
+      // With room over the highest for what it says there
+      top={most + (most - least) * 0.1}
       along={along}
       filled={price.length}
       at={at}
@@ -391,11 +277,31 @@ function PriceChart({
   );
 }
 
-/** The wind that's forecast for a day, over what another day's came to. */
+const Dashed = ({ children }: { children: ReactNode }) => (
+  <Line className="border-t-2 border-dashed border-muted">{children}</Line>
+);
+/** A day that's been, to go by, in dashes. */
+const Was = ({ to, all }: { to: Scales; all: number[] }) => (
+  <path
+    d={stepped(to, all)}
+    fill="none"
+    className="stroke-muted"
+    strokeWidth="2"
+    strokeDasharray="5 5"
+  />
+);
+
+/** Today, for as far as it's got. */
+const Now = ({ to, all, ink }: { to: Scales; all: number[]; ink: string }) => (
+  <path d={stepped(to, all)} fill="none" className={ink} strokeWidth="2" strokeLinejoin="round" />
+);
+
+/** The wind that's forecast for a day, and what there is to go by for its price, along the same hours. */
 export function ForecastChart({
   next,
   was,
   name,
+  price,
 }: {
   /** GW by the hour */
   next: number[];
@@ -403,71 +309,114 @@ export function ForecastChart({
   was: number[];
   /** Whose the other day's wind is */
   name: string;
+  /** £ a MWh by the half hour, on the last whole day, and today for as far as it's got */
+  price: { last: number[]; name: string; today?: number[] };
 }) {
   const [at, setAt] = useState<number | null>(null);
-  const top = Math.max(...next, ...was, 8) * 1.1;
+  const top = Math.max(...next, ...was, 8);
   // An hour's drawn across both its halves, so the two days line up
   const halves = next.flatMap((gw) => [gw, gw]);
   const then = at === null ? undefined : was.at(at);
+  const { last, today } = price;
+  const other = (
+    <>
+      {name}
+      {then !== undefined && <strong className="tabular-nums">{num(then, 1)}</strong>}
+    </>
+  );
+  const costs = [...last, ...(today ?? [])];
+  const [cheap, dear] = [Math.min(0, ...costs), Math.max(20, ...costs)];
+  const [lastAt, todayAt] = at === null ? [] : [last.at(at), today?.at(at)];
+  const shared = { along: alongDay(halves.length), at, onAt: setAt };
   return (
-    <figure>
-      <figcaption className="mb-1 flex flex-wrap gap-x-4 text-[15px]">
-        <span className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="h-1 w-5 rounded-full"
-            style={{ background: colour("wind") }}
-          />
-          {at === null ? "Forecast, GW" : `${clock(at)}: ${num(halves[at], 1)} GW forecast`}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="w-5 border-t-2 border-dashed border-muted" />
-          {name}
-          {then !== undefined && `, ${num(then, 1)}`}
-        </span>
-      </figcaption>
-      <Frame
-        height={136}
-        low={0}
-        top={top}
-        lines={3}
-        along={alongDay(halves.length)}
-        filled={halves.length}
-        at={at}
-        onAt={setAt}
-        label={`The wind forecast runs from ${num(Math.min(...next), 1)} to ${num(Math.max(...next), 1)} GW.`}
-      >
-        {(to) => (
-          <>
-            <path
-              d={`${stepped(to, halves)}V${to.y(0)}H${LEFT}Z`}
-              fill={colour("wind")}
-              opacity="0.16"
-            />
-            <path
-              d={stepped(to, was)}
-              fill="none"
-              className="stroke-muted"
-              strokeWidth="2"
-              strokeDasharray="5 5"
-            />
-            <path
-              d={stepped(to, halves)}
-              fill="none"
-              stroke={colour("wind")}
-              strokeWidth="2.500"
-              strokeLinejoin="round"
-            />
-          </>
-        )}
-      </Frame>
-    </figure>
+    <div className="flex flex-col gap-4">
+      <figure>
+        <figcaption className="mb-1 text-[15px]">
+          <span className="font-bold">
+            Wind, GW{at !== null && <span className="font-normal">, {clock(at)}</span>}
+          </span>
+          <span className="flex flex-wrap gap-x-4">
+            <Line className="h-1 rounded-full bg-[var(--source-wind)]">
+              Forecast
+              {at !== null && <strong className="tabular-nums">{num(halves[at], 1)}</strong>}
+            </Line>
+            {today ? (
+              <Line className="h-0.5 rounded-full bg-text">{other}</Line>
+            ) : (
+              <Dashed>{other}</Dashed>
+            )}
+          </span>
+        </figcaption>
+        <Frame
+          {...shared}
+          height={136}
+          low={0}
+          top={top}
+          lines={3}
+          filled={halves.length}
+          label={`The wind forecast runs from ${num(Math.min(...next), 1)} to ${num(Math.max(...next), 1)} GW.`}
+        >
+          {(to) => (
+            <>
+              <path
+                d={`${stepped(to, halves)}V${to.y(0)}H${LEFT}Z`}
+                fill={colour("wind")}
+                opacity="0.16"
+              />
+              {today ? <Now to={to} all={was} ink="stroke-text" /> : <Was to={to} all={was} />}
+              <path
+                d={stepped(to, halves)}
+                fill="none"
+                stroke={colour("wind")}
+                strokeWidth="2.500"
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+        </Frame>
+      </figure>
+      <figure>
+        <figcaption className="mb-1 text-[15px]">
+          <span className="font-bold">What power’s been costing, £ a MWh</span>
+          <span className="flex flex-wrap gap-x-4">
+            {today && (
+              <Line className="h-1 rounded-full bg-chart">
+                Today so far
+                {todayAt !== undefined && (
+                  <strong className="tabular-nums">{pounds(todayAt)}</strong>
+                )}
+              </Line>
+            )}
+            <Dashed>
+              {price.name}
+              {lastAt !== undefined && <strong className="tabular-nums">{pounds(lastAt)}</strong>}
+            </Dashed>
+          </span>
+        </figcaption>
+        <Frame
+          {...shared}
+          height={120}
+          low={cheap}
+          top={dear}
+          lines={3}
+          filled={halves.length}
+          label={`On ${price.name} power cost from ${pounds(Math.min(...last))} to ${pounds(Math.max(...last))} a MWh.${today ? ` Today it’s been from ${pounds(Math.min(...today))} to ${pounds(Math.max(...today))} so far.` : ""}`}
+        >
+          {(to) => (
+            <>
+              <Was to={to} all={last} />
+              {today && <Now to={to} all={today} ink="stroke-chart" />}
+            </>
+          )}
+        </Frame>
+      </figure>
+    </div>
   );
 }
 
 /* ---------- Put together ---------- */
 
-/** The time of day that's being looked at, and running through it. Everything that shows a day shares the one. */
+/** The half hour that's being looked at, or the day of the year, and running through them. Everything that shows it shares the one. */
 export type Playing = {
   at: number | null;
   running: boolean;
@@ -475,28 +424,30 @@ export type Playing = {
   pick: (to: number | null) => void;
 };
 export function usePlaying(
-  halves: number,
+  steps: number,
   at: number | null,
   onAt: (at: number | null) => void,
+  /** How many to go on by at once */
+  by = 1,
 ): Playing {
   const [running, setRunning] = useState(false);
   useEffect(() => {
     if (!running) return;
-    const last = at === halves - 1;
+    const last = at === steps - 1;
     const wait = setTimeout(
       () => {
         if (last) setRunning(false);
-        onAt(last ? null : (at ?? -1) + 1);
+        onAt(last ? null : Math.min(steps - 1, (at ?? -by) + by));
       },
       last ? 900 : 190,
     );
     return () => clearTimeout(wait);
-  }, [running, at, halves, onAt]);
+  }, [running, at, steps, by, onAt]);
   return {
     at,
     running,
     toggle: () => {
-      if (!running && at === halves - 1) onAt(0);
+      if (!running && at === steps - 1) onAt(0);
       setRunning(!running);
     },
     pick: (to) => {
@@ -508,11 +459,10 @@ export function usePlaying(
 
 /** How much each did, over the lot or at the one that's picked. */
 function MixKey({ flows, at }: { flows: Flows; at: number | null }) {
-  const from = (m: Made) =>
-    at === null ? flows.from[m].reduce((a, b) => a + b, 0) : flows.from[m][at];
+  const from = (m: Made) => (at === null ? mean(flows.from[m]) : flows.from[m][at]);
   const all = MADE.reduce((n, m) => n + from(m), 0);
   return (
-    <ul className="grid grid-cols-2 gap-x-5 gap-y-1 text-[15px] sm:grid-cols-4">
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-5 gap-y-1 text-[15px] sm:grid-cols-4">
       {MADE.map((m) => {
         const net = at === null ? 0 : flows.from[m][at] - flows.to[m][at];
         return (
@@ -533,47 +483,144 @@ function MixKey({ flows, at }: { flows: Flows; at: number | null }) {
   );
 }
 
-const Line = ({ className, children }: { className: string; children: ReactNode }) => (
-  <span className="flex items-center gap-1.5">
-    <span aria-hidden className={`w-5 ${className}`} />
-    {children}
-  </span>
-);
+/** What's known of what the grid told everybody to change. Nothing yet, or null if it'll never be. */
+export type Told = Flows | null | undefined;
 
-/** The three of them, one above another: what generated it, what it cost, and what went in and out of store. */
-function Trio({
+/** How much each was told to change by, over the lot or at the one that's picked. */
+function ToldKey({
+  flows,
+  grid,
+  hours,
+  at,
+}: {
+  flows: Flows;
+  grid: Day["grid"][];
+  hours: number;
+  at: number | null;
+}) {
+  // Everybody's counted in these, and the rest is only the stations on the map
+  const whole = (key: "windOff" | "gasOn") => grid.reduce((n, g) => n + g[key], 0);
+  const of = (way: keyof Flows, m: Made, name: string) => {
+    const all = flows[way][m];
+    const is =
+      at === null
+        ? energy(
+            way === "to" && m === "wind"
+              ? whole("windOff")
+              : way === "from" && m === "gas"
+                ? whole("gasOn")
+                : all.reduce((a, b) => a + b, 0) * hours,
+          )
+        : `${num(all[at], all[at] < 0.1 ? 2 : 1)} GW`;
+    return all.some(Boolean) && (at === null || all[at] > 0) ? `${is} ${name}` : null;
+  };
+  return (
+    <ul className="grid gap-x-5 gap-y-1 text-[15px] sm:grid-cols-2">
+      {TOLD.filter((m) => flows.from[m].some(Boolean) || flows.to[m].some(Boolean)).map((m) => (
+        <li key={m} className="flex flex-wrap items-center gap-x-2">
+          <span
+            aria-hidden
+            className="size-3.5 shrink-0 rounded-[4px]"
+            style={{ background: colour(m) }}
+          />
+          <span className="flex-auto">{MADE_NAMES[m]}</span>
+          <span className="ml-auto text-sm font-semibold tabular-nums">
+            {[of("from", m, "more"), of("to", m, "less")].filter(Boolean).join(", ") || "None"}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What the grid told everybody to change, or that there's no knowing. */
+export function ToldFigure({
+  told,
+  grid,
+  even,
+  hours,
+  whole,
+  along,
+  at,
+  onAt,
+}: {
+  told: Told;
+  grid: Day["grid"][];
+  even: boolean;
+  hours: number;
+  whole: string;
+  along: Along;
+} & Time) {
+  return (
+    <figure>
+      <figcaption className="mb-1 font-bold">
+        What the grid told them to change, GW{even ? ", averaged over a week" : ""}
+      </figcaption>
+      {told ? (
+        <>
+          <ToldChart flows={even ? evened(told) : told} along={along} at={at} onAt={onAt} />
+          <p className="mt-2 mb-1 text-sm text-muted">
+            {at === null ? `All together, over ${whole}` : along.name(at)}
+          </p>
+          <ToldKey flows={told} grid={grid} hours={hours} at={at} />
+          <p className="mt-2 text-sm text-muted">
+            Over the line they were asked to generate more, and under it they were told to generate
+            less. It’s drawn from the stations on the map, which is very nearly all of them.
+          </p>
+        </>
+      ) : (
+        <p role="status" className="grid min-h-[172px] place-items-center rounded-xl bg-soft p-4">
+          {told === null
+            ? "Elexon hasn’t got what each station did that day."
+            : "Asking every power station…"}
+        </p>
+      )}
+    </figure>
+  );
+}
+
+type Sheet = {
+  flows: Flows;
+  /** Whether to draw them evened out over a week, as a year of days is too spiky to read */
+  even?: boolean;
+  price: number[];
+  system: number[];
+  avg: number;
+  along: Along;
+  /** How long each step is */
+  hours: number;
+  /** Leave it out altogether, and there's no chart of it */
+  told?: { flows: Told; grid: Day["grid"][] };
+  /** What to call the lot of it */
+  whole: string;
+};
+
+/** One above another: what generated the power, what it cost, what went in and out of store, and what the grid changed. */
+function Sheets({
   flows,
   even,
   price,
   system,
   avg,
   along,
+  hours,
+  told,
+  whole,
   at,
   onAt,
-  whole,
-}: {
-  flows: Flows;
-  /** Whether to draw them evened out over a week, as a year of days is too spiky to read */
-  even?: boolean;
-  price: number[];
-  system: number[] | null;
-  avg: number;
-  along: Along;
-  /** What the percentages are over */
-  whole: string;
-} & Time) {
-  const [both, setBoth] = useState(false);
+}: Sheet & Time) {
+  const { system: both } = useLookingAt();
   const filling = STORES.some((m) => flows.to[m].some((gw) => gw > 0.02));
   const shared = { along, at, onAt };
-  const drawn = even ? evened(flows) : flows;
+  const drawn = (f: Flows) => (even ? evened(f) : f);
   const over = even ? ", averaged over a week" : "";
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <figure>
         <figcaption className="mb-1 font-bold">What generated the power, GW{over}</figcaption>
-        <MixChart flows={drawn} {...shared} />
+        <MixChart flows={drawn(flows)} {...shared} />
         <p className="mt-2 mb-1 text-sm text-muted">
-          {at === null ? `Share of ${whole}` : `GW, ${along.name(at)}`}
+          {at === null ? `Share of everything generated over ${whole}` : `GW, ${along.name(at)}`}
         </p>
         <MixKey flows={flows} at={at} />
         <p className="mt-2 text-sm text-muted">
@@ -583,17 +630,14 @@ function Trio({
       <figure>
         <figcaption className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
           <span className="font-bold">What power cost, £ a MWh</span>
-          {system && (
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px]">
-              <input
-                type="checkbox"
-                checked={both}
-                onChange={(e) => setBoth(e.target.checked)}
-                className="size-5 accent-chart"
-              />
-              System price too
-            </label>
-          )}
+          <button
+            type="button"
+            aria-pressed={both}
+            onClick={() => look({ system: !both })}
+            className={pressed(both)}
+          >
+            System price too
+          </button>
         </figcaption>
         <PriceChart price={price} system={both ? system : null} avg={avg} {...shared} />
         <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
@@ -601,7 +645,7 @@ function Trio({
             Market price
             {at !== null && <strong className="tabular-nums">{pounds(price[at])}</strong>}
           </Line>
-          {both && system && (
+          {both && (
             <Line className="h-0.5 rounded-full bg-text">
               System price
               {at !== null && <strong className="tabular-nums">{pounds(system[at])}</strong>}
@@ -620,7 +664,7 @@ function Trio({
       </figure>
       <figure>
         <figcaption className="mb-1 font-bold">Batteries and pumped hydro, GW{over}</figcaption>
-        <StoreChart flows={drawn} {...shared} />
+        <StoreChart flows={drawn(flows)} {...shared} />
         <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
           {STORES.map((m) => {
             const net = at === null ? 0 : flows.from[m][at] - flows.to[m][at];
@@ -643,6 +687,16 @@ function Trio({
             : "What they used to fill up isn’t in yet, so this is only what they gave back."}
         </p>
       </figure>
+      {told && (
+        <ToldFigure
+          told={told.flows}
+          grid={told.grid}
+          even={even ?? false}
+          hours={hours}
+          whole={whole}
+          {...shared}
+        />
+      )}
     </div>
   );
 }
@@ -650,142 +704,187 @@ function Trio({
 /** Any day, or today for as far as it's got. */
 export type Charted = Pick<Day, "date" | "price" | "system" | "made" | "gave">;
 
-/** A day's charts, which share a time, and the button that runs through it. */
-export function DayCharts({ day, play }: { day: Charted; play: Playing }) {
+/** The charts, the button that runs through them, and what there is to say for wherever it's got to. */
+function Run({
+  play,
+  name,
+  sheet,
+  onOpen,
+}: {
+  play: Playing;
+  /** What it's a run through */
+  name: string;
+  sheet: Sheet;
+  /** Goes to the one that's picked, if it's somewhere that can be gone to */
+  onOpen?: (at: number) => void;
+}) {
   const { at, running, pick } = play;
+  const still = at !== null && !running;
+  const aside = "min-h-11 px-1 text-[15px] font-semibold underline underline-offset-3";
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2">
         <Quiet onClick={play.toggle}>
           {running ? (
             <Pause className="size-4" aria-hidden />
           ) : (
             <Play className="size-4" aria-hidden />
           )}
-          {running ? "Stop" : "Watch the day"}
+          {running ? "Stop" : `Watch the ${name}`}
         </Quiet>
         <p
           aria-live={running ? "off" : "polite"}
           className="text-[15px] font-semibold tabular-nums"
         >
-          {at === null ? "or drag along a chart" : `${clock(at)}: ${pounds(day.price[at])} a MWh`}
+          {at === null
+            ? "or drag along a chart"
+            : `${sheet.along.name(at)}: ${pounds(sheet.price[at])} a MWh`}
         </p>
-        {at !== null && !running && (
-          <button
-            type="button"
-            onClick={() => pick(null)}
-            className="min-h-11 px-1 text-[15px] font-semibold underline underline-offset-3"
-          >
-            Whole day
-          </button>
-        )}
-      </div>
-      <Trio
-        flows={flowsIn(day)}
-        price={day.price}
-        system={day.system}
-        avg={average(day)}
-        along={alongDay(day.price.length)}
-        at={at}
-        onAt={pick}
-        whole={`the ${num(allGwh(day))} GWh`}
-      />
-    </div>
-  );
-}
-
-/** The same three for a whole year, a day at a time. */
-export function YearCharts({ days, onDay }: { days: Day[]; onDay: (date: string) => void }) {
-  const [at, setAt] = useState<number | null>(null);
-  const price = days.map(average);
-  const on = at === null ? undefined : days.at(at);
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-3">
-        <p aria-live="polite" className="text-[15px] font-semibold tabular-nums">
-          {on
-            ? `${dayName(on.date)}: ${num(gwh(on, "wind"))} GWh of wind, and ${pounds(average(on))} a MWh`
-            : "Drag along a chart to pick out a day"}
-        </p>
-        {on && (
-          <button
-            type="button"
-            onClick={() => onDay(on.date)}
-            className="min-h-11 text-[15px] font-semibold underline underline-offset-3"
-          >
+        {still && onOpen && (
+          <button type="button" onClick={() => onOpen(at)} className={aside}>
             Open this day
           </button>
         )}
+        {still && (
+          <button type="button" onClick={() => pick(null)} className={aside}>
+            Whole {name}
+          </button>
+        )}
       </div>
-      <Trio
-        even
-        flows={flowsOver(days)}
-        price={price}
-        system={null}
-        avg={averageOver(days)}
-        along={alongDays(days)}
-        at={at}
-        onAt={setAt}
-        whole="everything over the year"
-      />
+      <Sheets {...sheet} at={at} onAt={pick} />
     </div>
   );
 }
-/** The numbers behind a day's charts. */
-export const DayTable = ({ day }: { day: Charted }) => (
-  <details>
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold underline underline-offset-3">
-      The day in numbers
-    </summary>
-    <p className="pb-1 text-[15px] text-muted">
-      GW generated, and £ a MWh. The rest is mostly wood pellets, with some hydro. A minus is power
-      going out.
-    </p>
-    <div
-      className="overflow-x-auto"
-      // Somewhere that scrolls has to be reachable by keyboard
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      role="region"
-      aria-label="The day in numbers"
-    >
-      <table className="w-full text-right text-[15px] whitespace-nowrap tabular-nums [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-1">
-        <thead>
-          <tr className="border-b border-edge">
-            <th scope="col" className="text-left">
-              Time
-            </th>
-            {MADE.map((m) => (
-              <th key={m} scope="col">
-                {MADE_NAMES[m]}
-              </th>
-            ))}
-            <th scope="col">Market price</th>
-            <th scope="col">System price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {day.price
-            .map((_, i) => i)
-            .filter((i) => i % 2 === 0)
-            .map((i) => (
-              <tr key={i} className="border-b border-edge">
-                <th scope="row" className="text-left font-normal">
-                  {clock(i)}
-                </th>
-                {MADE.map((m) => (
-                  <td key={m}>{num(day.made[m][i], 1)}</td>
-                ))}
-                <td>{pounds(day.price[i])}</td>
-                <td>{pounds(day.system[i])}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
-  </details>
+
+/** A day's charts, which share a time. */
+export const DayCharts = ({
+  day,
+  play,
+  told,
+  whole = "the day",
+}: {
+  day: Charted;
+  play: Playing;
+  whole?: string;
+} & Pick<Sheet, "told">) => (
+  <Run
+    play={play}
+    name="day"
+    sheet={{
+      flows: flowsIn(day),
+      price: day.price,
+      system: day.system,
+      avg: average(day),
+      along: alongDay(day.price.length),
+      hours: 0.5,
+      told,
+      whole,
+    }}
+  />
 );
 
+/** The same ones for a whole year, a day at a time. */
+export function YearCharts({
+  days,
+  told,
+  onDay,
+}: { days: Day[]; onDay: (date: string) => void } & Pick<Sheet, "told">) {
+  const [at, setAt] = useState<number | null>(null);
+  const play = usePlaying(days.length, at, setAt, 7);
+  return (
+    <Run
+      play={play}
+      name="year"
+      onOpen={(i) => onDay(days[i].date)}
+      sheet={{
+        even: true,
+        flows: flowsOver(days),
+        price: days.map(average),
+        system: days.map((d) => mean(d.system)),
+        avg: averageOver(days),
+        along: alongDays(days),
+        hours: 24,
+        told,
+        whole: "the year",
+      }}
+    />
+  );
+}
+
+/** The numbers behind the charts: by the hour for a day, and by the month for any more than one. */
+export function Numbers({ days, name }: { days: Charted[]; name: string }) {
+  const one = days.length === 1 ? days[0] : null;
+  const rows = one
+    ? one.price.flatMap((_, i) => (i % 2 ? [] : [{ name: clock(i), days: [one], at: i }]))
+    : [...Map.groupBy(days, (d) => d.date.slice(0, 7))]
+        // The odd day or two either end isn't a month
+        .filter(([, all]) => all.length > 20)
+        .map(([month, all]) => ({
+          name: monthName(month),
+          days: all,
+          at: null,
+        }));
+  const title = `${name} in numbers`;
+  return (
+    <details>
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold underline underline-offset-3">
+        {title}
+      </summary>
+      <p className="pb-1 text-[15px] text-muted">
+        GW generated, and £ a MWh{one ? "" : ", averaged over each month"}. The rest is mostly wood
+        pellets, with some hydro. A minus is power going out.
+      </p>
+      <div
+        className="scrolls overflow-x-auto"
+        // Somewhere that scrolls has to be reachable by keyboard
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        role="region"
+        aria-label={title}
+      >
+        <table className="w-full text-right text-[15px] whitespace-nowrap tabular-nums [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-1">
+          <thead>
+            <tr className="border-b border-edge">
+              <th scope="col" className="sticky left-0 bg-card text-left">
+                {one ? "Time" : "Month"}
+              </th>
+              {MADE.map((m) => (
+                <th key={m} scope="col">
+                  {MADE_NAMES[m]}
+                </th>
+              ))}
+              <th scope="col">Market price</th>
+              <th scope="col">System price</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const of = (all: (d: Charted) => number[]) =>
+                r.at === null ? mean(r.days.flatMap(all)) : all(r.days[0])[r.at];
+              return (
+                <tr key={r.name} className="border-b border-edge">
+                  <th scope="row" className="sticky left-0 bg-card text-left font-normal">
+                    {r.name}
+                  </th>
+                  {MADE.map((m) => (
+                    <td key={m}>
+                      {num(
+                        of((d) => d.made[m]),
+                        1,
+                      )}
+                    </td>
+                  ))}
+                  <td>{pounds(of((d) => d.price))}</td>
+                  <td>{pounds(of((d) => d.system))}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
 /** Which price it is, wherever there's a price. */
 export const WhichPrice = () => (
   <details className="rounded-xl bg-soft px-4 py-1 text-[15px]">

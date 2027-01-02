@@ -2,7 +2,7 @@
 
 import { Minus, Plus } from "lucide-react";
 
-import { Quiet } from "@/components/ui";
+import { Quiet, Slider } from "@/components/ui";
 import { num, pounds } from "@/lib/units";
 import { FULL, LOSE, type Call } from "@/lib/week";
 
@@ -42,8 +42,7 @@ function Dial({
         >
           <Minus className="size-4" aria-hidden />
         </Quiet>
-        <input
-          type="range"
+        <Slider
           aria-label={label}
           aria-valuetext={unit(value)}
           min={low}
@@ -51,7 +50,7 @@ function Dial({
           step={1}
           value={value}
           onChange={(e) => to(Number(e.target.value))}
-          className="h-11 min-w-0 flex-1 accent-chart"
+          className="flex-1"
         />
         <Quiet
           aria-label={`${label}: more`}
@@ -113,7 +112,9 @@ export function Dials({
       />
       <p className="text-[15px] text-muted">
         {FULL} points for each. You lose one for every {LOSE.gwh} GWh you’re out, and one for every{" "}
-        {pounds(LOSE.pounds)}. The price is a MWh, averaged over the day.
+        {pounds(LOSE.pounds)}. The price is for a MWh, averaged over the day. {pounds(call.price)}{" "}
+        of those is {num(call.price / 10, 1)}p for each unit on a bill, before the wires and
+        everything else on it.
       </p>
     </>
   );

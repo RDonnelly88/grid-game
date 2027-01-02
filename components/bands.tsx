@@ -3,7 +3,7 @@
 import { motion, stagger } from "motion/react";
 import { useState } from "react";
 
-import { colour } from "@/components/charts";
+import { colour } from "@/components/frame";
 import { cn } from "@/lib/cn";
 import { EASE } from "@/lib/motion";
 import { num, pounds } from "@/lib/units";
@@ -18,15 +18,17 @@ export function Bands({
   what,
   title,
   note,
+  most,
 }: {
   all: Band[];
   what: "wind" | "solar";
   title: string;
   note: string;
+  /** £ a MWh at the top, which has to be the same for any that are side by side */
+  most: number;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const on = all.find((b) => b.from === picked);
-  const most = Math.max(...all.map((b) => b.price));
   const halves = all.reduce((n, b) => n + b.halves, 0);
   return (
     <figure className="flex min-w-0 flex-col gap-2">
@@ -45,7 +47,8 @@ export function Bands({
         whileInView="up"
         viewport={{ once: true, amount: 0.3 }}
         transition={{ delayChildren: stagger(0.05) }}
-        className="flex h-56 items-stretch gap-1"
+        // Room at the end for half of the last label
+        className="flex h-56 items-stretch gap-1 pr-3"
       >
         {all.map((b, i) => (
           <div key={b.from} className="flex min-w-0 flex-1 flex-col">

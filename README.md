@@ -28,11 +28,14 @@ real numbers come in the morning after it's over.
 
 - **Play.** What's forecast, what it's been like lately, and your call on tomorrow. The last one's scored next to what
   you'd have got for going with the forecast.
-- **Why.** What wind and sun do to the price, how often there's plenty of each kind of power, and the duck curve, from every half hour of the past year.
+- **Why.** What wind and sun do to the price, how power's bought and sold, and how the grid's kept in balance: hedging,
+  Contracts for Difference, who's paid to stop and why some ask for more than others. The charts are all from the past
+  year, and whatever isn't says where it's from.
 - **Map.** What every big power station's generating right now, on any day of the past year, or over all of it. Zoom in,
-  and tap one for what it planned, what it was told to change, what it was paid for that, and what it generated.
-- **Charts.** Where the power came from, what it cost each half hour, when the batteries and the pumped hydro filled up
-  and emptied, and what each kind earned.
+  and tap one for what it generated, what it was told to change, roughly what it took in, and how its price to stop goes
+  with the market.
+- **Charts.** Where the power came from, what it cost, when the batteries and the pumped hydro filled up and emptied,
+  what the grid told everybody to change, and what each kind earned. They're the same for today, a day and the year.
 
 A wind turbine, the sun, a nuclear plant, a gas plant, a battery and a cable to the neighbours show what's going on
 without saying a word.
@@ -58,25 +61,26 @@ npm run artifact    # the game as one page with its days beside it, in dist/
 
 ## Layout
 
-|                                 |                                                                                          |
-| ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `app/`, `components/`, `hooks/` | The site. `components/scene.tsx` and `people.tsx` draw the characters, `map.tsx` the map |
-| `lib/daily.ts`                  | One call a day: when it closes, when it's scored, and how they're going                  |
-| `lib/week.ts`                   | A week of guesses, and how any guess is marked                                           |
-| `lib/challenge.ts`              | Beat my score: writing the link and reading it                                           |
-| `lib/store.ts`                  | What the player's done, in their own browser                                             |
-| `app/now/`, `app/forecast/`     | Today so far and tomorrow's wind, asked of Elexon when somebody looks                    |
-| `lib/day.ts`, `lib/station.ts`  | What a day and a power station are, and the sums on them                                 |
-| `lib/cast.ts`, `lib/story.ts`   | How the characters look, and what there is to say about a day, worked out from the day   |
-| `lib/why.ts`                    | What wind and sun do to the price, and the duck curve                                    |
-| `lib/view.ts`                   | Which part of the map's in view                                                          |
-| `lib/queries.ts`, `lib/api.ts`  | Everything the site asks for, through React Query                                        |
-| `lib/motion.ts`                 | How things move, with Motion                                                             |
-| `lib/elexon.ts`                 | Reading Elexon's feeds                                                                   |
-| `lib/site.ts`                   | The name, the address, and what it says about itself                                     |
-| `scripts/`                      | Fetching days, checking them against the lock, and the one-file build                    |
-| `data/days.lock`                | Which data the site's built from                                                         |
-| `sql/`                          | The database's tables and logins                                                         |
+|                                           |                                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `app/`, `components/`, `hooks/`           | The site. `components/scene.tsx` and `people.tsx` draw the characters, `map.tsx` the map |
+| `lib/daily.ts`                            | One call a day: when it closes, when it's scored, and how they're going                  |
+| `lib/week.ts`                             | A week of guesses, and how any guess is marked                                           |
+| `lib/challenge.ts`                        | Beat my score: writing the link and reading it                                           |
+| `lib/store.ts`                            | What the player's done, in their own browser                                             |
+| `app/now/`, `app/forecast/`, `app/since/` | Today so far, tomorrow's wind, and any day that's finished since the last build          |
+| `lib/day.ts`, `lib/station.ts`            | What a day and a power station are, and the sums on them                                 |
+| `lib/cast.ts`, `lib/story.ts`             | How the characters look, and what there is to say about a day, worked out from the day   |
+| `lib/why.ts`, `lib/market.ts`             | What wind and sun do to the price, and what buying early or a contract would do          |
+| `lib/year.ts`, `lib/pattern.ts`           | Each station's year, and how what it's paid to stop goes with the market price           |
+| `lib/view.ts`                             | Which part of the map's in view                                                          |
+| `lib/queries.ts`, `lib/api.ts`            | Everything the site asks for, through React Query                                        |
+| `lib/motion.ts`                           | How things move, with Motion                                                             |
+| `lib/elexon.ts`                           | Reading Elexon's feeds                                                                   |
+| `lib/site.ts`                             | The name, the address, and what it says about itself                                     |
+| `scripts/`                                | Fetching days, checking them against the lock, and the one-file build                    |
+| `data/days.lock`                          | Which data the site's built from                                                         |
+| `sql/`                                    | The database's tables and logins                                                         |
 
 ## The days
 
@@ -105,16 +109,21 @@ it's those again, as they get corrected. Where a meter plainly wasn't read the f
 plan's used until it's corrected.
 
 Elexon's half hours aren't always right. It's put solar out twice, and when some of its five-minute readings don't arrive
-it counts them as nothing, so `lib/elexon.ts` takes the newest solar and draws straight across the gaps. If how a day's
-read changes, put the time in `READ_SINCE` in `scripts/fetch.ts`, and the days from before it are read again, a few
-months' worth each morning. They go in beside what was there, and the newest counts.
+it counts them as nothing, so `lib/elexon.ts` takes the newest solar and draws straight across the gaps. Now and then a
+meter reads far more than the station could ever give, and then its plan's used. If how a day's read changes, put the
+time in `READ_SINCE` in `scripts/fetch.ts`, and the days from before it are read again the next morning. They go in
+beside what was there, and the newest counts.
 
 What's happening right now and tomorrow's forecast aren't in the database. `app/now` and `app/forecast` ask Elexon for
-them, and Vercel keeps each answer for a few minutes, so it's one set of requests however many people are looking.
+them, and so does `app/since` for any day that's finished since the site was built, as yesterday's there before the
+morning's run is. Vercel keeps each answer for a few minutes, so it's one set of requests however many people are looking.
+
+`npm run days` also works out each station's year from the days, a day at a time, and puts it in `public/days/year`. It
+isn't in the lock, as it only says what the days already do.
 
 Elexon counts batteries in with everything else that's small. They're taken out of that by adding up the battery
 stations, which is why a battery that isn't in `gridgame.stations` shows up as part of "the rest". Days fetched before
-anyone kept what the batteries use to fill up are fetched again, a few months' worth each morning, until they all have it.
+anyone kept what the batteries use to fill up are fetched again the next morning.
 
 ## Deploying
 

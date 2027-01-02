@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -75,6 +75,38 @@ export function PageHead({ title, help }: { title: string; help: ReactNode }) {
   );
 }
 
+/** How something looks that stays pressed. */
+export const pressed = (on: boolean) =>
+  cn(
+    "min-h-11 rounded-lg border px-2.5 text-[15px] font-semibold sm:px-3",
+    on ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft",
+  );
+
+/** A number, picked by sliding along to it. */
+export function Slider({
+  className,
+  value,
+  min,
+  max,
+  ...props
+}: Omit<ComponentProps<"input">, "type" | "value" | "min" | "max"> & {
+  value: number;
+  min: number;
+  max: number;
+}) {
+  return (
+    <input
+      type="range"
+      {...props}
+      min={min}
+      max={max}
+      value={value}
+      className={cn("slider h-11 min-w-0", className)}
+      style={{ "--part": `${((value - min) / (max - min)) * 100}%` } as CSSProperties}
+    />
+  );
+}
+
 /** One of a few, side by side. */
 export function Pick<T extends string>({
   label,
@@ -97,10 +129,7 @@ export function Pick<T extends string>({
           type="button"
           aria-pressed={value === o}
           onClick={() => onChange(o)}
-          className={cn(
-            "min-h-11 rounded-lg border px-2.5 text-[15px] font-semibold sm:px-3",
-            value === o ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft",
-          )}
+          className={pressed(value === o)}
         >
           {names?.[o] ?? o}
         </button>

@@ -8,7 +8,17 @@ import { aDayOfItsOwn, days, last } from "./days";
 const challenge = `/week?week=${days[weeks(days)[0]].date}&beat=300`;
 
 /** Every page, light and dark, against the accessibility rules a machine can check. */
-const PAGES = ["/", "/week", "/why", "/map", "/charts", "/about", challenge];
+const PAGES = [
+  "/",
+  "/week",
+  "/why",
+  "/why/market",
+  "/why/balancing",
+  "/map",
+  "/charts",
+  "/about",
+  challenge,
+];
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(colorScheme, () => {

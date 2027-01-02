@@ -3,8 +3,10 @@ import { useEffect, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 
 import { About } from "@/components/about";
+import { BalancingPage } from "@/components/balancing-page";
 import { ChartsPage } from "@/components/charts-page";
 import { MapPage } from "@/components/map-page";
+import { MarketPage } from "@/components/market-page";
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -15,6 +17,8 @@ import { WhyPage } from "@/components/why-page";
 const PAGES: Record<string, ComponentType> = {
   "/": Week,
   "/why": WhyPage,
+  "/why/market": MarketPage,
+  "/why/balancing": BalancingPage,
   "/map": MapPage,
   "/charts": ChartsPage,
   "/about": About,

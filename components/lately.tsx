@@ -2,28 +2,30 @@
 
 import { motion } from "motion/react";
 
-import { colour, useWidth } from "@/components/charts";
+import { colour, useWidth } from "@/components/frame";
+import { axis } from "@/lib/axis";
 import { average, gwh, type Day } from "@/lib/day";
 import { SLIDE } from "@/lib/motion";
 import { num, pounds } from "@/lib/units";
 import type { Call } from "@/lib/week";
 
-const [LEFT, RIGHT, TOP, BOTTOM] = [40, 10, 10, 38];
+const [LEFT, RIGHT, TOP, BOTTOM] = [40, 16, 10, 38];
 
 /** The last month's days, by how windy they were and what power cost, with the call in among them. */
 export function Lately({ days, call }: { days: Day[]; call: Call }) {
   const { ref, width } = useWidth();
   const height = 210;
   const all = days.map((d) => ({ date: d.date, wind: gwh(d, "wind"), price: average(d) }));
-  const most = Math.max(...all.map((d) => d.wind), 300) * 1.12;
-  const [low, high] = [
-    Math.min(0, ...all.map((d) => d.price)),
-    Math.max(...all.map((d) => d.price), 100) * 1.15,
+  // The call's in with them, so it's never off the edge
+  const [winds, prices] = [
+    [...all.map((d) => d.wind), call.wind],
+    [...all.map((d) => d.price), call.price],
   ];
-  const within = (n: number, from: number, to: number) => Math.max(from, Math.min(to, n));
-  const x = (wind: number) => LEFT + (within(wind, 0, most) / most) * (width - LEFT - RIGHT);
+  const along = axis(0, Math.max(...winds, 300), 4);
+  const up = axis(Math.min(0, ...prices), Math.max(...prices, 100), 4);
+  const x = (wind: number) => LEFT + (wind / along.to) * (width - LEFT - RIGHT);
   const y = (price: number) =>
-    TOP + ((high - within(price, low, high)) / (high - low)) * (height - TOP - BOTTOM);
+    TOP + ((up.to - price) / (up.to - up.from)) * (height - TOP - BOTTOM);
   return (
     <figure ref={ref}>
       <figcaption className="flex flex-wrap gap-x-4 text-[15px]">
@@ -31,7 +33,7 @@ export function Lately({ days, call }: { days: Day[]; call: Call }) {
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden
-            className="size-2.5 rounded-full opacity-70"
+            className="size-2.5 rounded-full opacity-90"
             style={{ background: colour("wind") }}
           />
           A day
@@ -55,34 +57,36 @@ export function Lately({ days, call }: { days: Day[]; call: Call }) {
           .join(". ")}.`}
         className="block"
       >
-        {[0, 50, 100, 150, 200]
-          .filter((p) => p <= high)
-          .map((p) => (
-            <g key={p}>
-              <line x1={LEFT} x2={width - RIGHT} y1={y(p)} y2={y(p)} className="stroke-edge" />
-              <text
-                x={LEFT - 6}
-                y={y(p) + 4}
-                textAnchor="end"
-                className="fill-muted text-[13px] tabular-nums"
-              >
-                {pounds(p)}
-              </text>
-            </g>
-          ))}
-        {[100, 200, 300, 400]
-          .filter((w) => w < most)
-          .map((w) => (
+        {up.marks.map((p) => (
+          <g key={p}>
+            <line
+              x1={LEFT}
+              x2={width - RIGHT}
+              y1={y(p)}
+              y2={y(p)}
+              className={p ? "stroke-edge" : "stroke-text"}
+            />
             <text
-              key={w}
-              x={x(w)}
-              y={height - 20}
-              textAnchor="middle"
+              x={LEFT - 6}
+              y={y(p) + 4}
+              textAnchor="end"
               className="fill-muted text-[13px] tabular-nums"
             >
-              {w}
+              {pounds(p)}
             </text>
-          ))}
+          </g>
+        ))}
+        {along.marks.slice(1).map((w) => (
+          <text
+            key={w}
+            x={x(w)}
+            y={height - 20}
+            textAnchor="middle"
+            className="fill-muted text-[13px] tabular-nums"
+          >
+            {w}
+          </text>
+        ))}
         <text x={width - RIGHT} y={height - 3} textAnchor="end" className="fill-muted text-[13px]">
           GWh of wind in the day
         </text>
@@ -93,7 +97,7 @@ export function Lately({ days, call }: { days: Day[]; call: Call }) {
             cy={y(d.price)}
             r="5"
             fill={colour("wind")}
-            opacity="0.7"
+            opacity="0.9"
             className="stroke-card"
             strokeWidth="1"
           />

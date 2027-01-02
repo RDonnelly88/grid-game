@@ -2,8 +2,16 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { MADE, average, averageOver, flowsIn, mean, share, type Day, type Made } from "@/lib/day";
-import { SLICES, bands, duration, ducks, shapeOf, windiestAndCalmest } from "@/lib/why";
+import { MADE, average, averageOver, flowsIn, mean, gwh, type Day, type Made } from "@/lib/day";
+import {
+  SLICES,
+  bands,
+  duration,
+  ducks,
+  shapeOf,
+  throughYear,
+  windiestAndCalmest,
+} from "@/lib/why";
 
 const days = JSON.parse(readFileSync("public/days/days.json", "utf8")) as Day[];
 
@@ -42,8 +50,8 @@ describe("wind, sun and the price", () => {
 
   it("is dearer on the calmest day than on the windiest", () => {
     const [windiest, calmest] = windiestAndCalmest(days);
-    expect(share(windiest, "wind")).toBe(Math.max(...days.map((d) => share(d, "wind"))));
-    expect(share(calmest, "wind")).toBe(Math.min(...days.map((d) => share(d, "wind"))));
+    expect(gwh(windiest, "wind")).toBe(Math.max(...days.map((d) => gwh(d, "wind"))));
+    expect(gwh(calmest, "wind")).toBe(Math.min(...days.map((d) => gwh(d, "wind"))));
     expect(average(calmest)).toBeGreaterThan(average(windiest));
   });
 });
@@ -77,6 +85,21 @@ describe("a duration curve", () => {
     const [flatOut, idle] = ends("gas");
     expect(flatOut).toBeGreaterThan(idle);
   });
+});
+
+it("goes through the year in order, and comes to the same as it lined up", () => {
+  for (const what of ["wind", "solar"] as const) {
+    const dated = throughYear(days, what);
+    expect(dated).toHaveLength(SLICES);
+    expect(mean(dated.map((s) => s.gw))).toBeCloseTo(
+      mean(duration(days, what).map((s) => s.gw)),
+      0,
+    );
+    expect(mean(dated.map((s) => s.price))).toBeCloseTo(averageOver(days), -1);
+  }
+  // Midsummer's in the middle of it, near enough, whichever day it starts on
+  const sun = throughYear(days, "solar").map((s) => s.gw);
+  expect(mean(sun.slice(20, 30))).toBeGreaterThan(mean([...sun.slice(0, 5), ...sun.slice(-5)]) * 2);
 });
 
 describe("the duck", () => {

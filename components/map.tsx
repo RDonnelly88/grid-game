@@ -1,47 +1,27 @@
 "use client";
 
-import { Expand, Minus, Pause, Play, Plus } from "lucide-react";
+import { ArrowDown, Expand, Minus, Pause, Play, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
-import { Frame, alongDay, stepped, type Playing } from "@/components/charts";
+import type { Playing } from "@/components/charts";
+import { useLookingAt } from "@/components/looking";
 import { Ron } from "@/components/people";
-import { Pick, Quiet } from "@/components/ui";
+import { StationCard } from "@/components/station-card";
+import { Pick, Quiet, Slider } from "@/components/ui";
 import type { Looking } from "@/hooks/use-view";
 import { cn } from "@/lib/cn";
 import { BRITAIN, NEARBY } from "@/lib/coast";
 import { average, averageOver, clock, dayName, type Day } from "@/lib/day";
-import { useStationDays, useStations } from "@/lib/queries";
-import {
-  KIND_NAMES,
-  dayTotals,
-  isStore,
-  type Live,
-  type Priced,
-  type Shift,
-  type Station,
-  type StationDay,
-  type StationKind,
-  type Totals,
-} from "@/lib/station";
+import { SHOWS, look, type Show } from "@/lib/looking";
+import { useStationDay, useStations, useWholeYear } from "@/lib/queries";
+import { INK, WORTH_SAYING, fillingIn, pricedAt, seeAll, type Seen } from "@/lib/seen";
+import { KIND_NAMES, type Live, type Priced, type StationKind } from "@/lib/station";
 import { STEPS, stepOf } from "@/lib/steps";
-import { money, num, pounds } from "@/lib/units";
+import { energy, money, num, pounds } from "@/lib/units";
 import { ALL, CLOSEST, SHAPE, closer, moved, showing, zoomOf, type View } from "@/lib/view";
 
 /* ---------- What's shown ---------- */
 
-const SHOWS = { made: "Generated", earned: "Earned (GWA)", moved: "Balancing" } as const;
-type Show = keyof typeof SHOWS;
-
-const INK: Record<StationKind, string> = {
-  wind: "var(--source-wind)",
-  solar: "var(--source-solar)",
-  nuclear: "var(--source-nuclear)",
-  gas: "var(--source-gas)",
-  biomass: "var(--source-other)",
-  hydro: "var(--source-other)",
-  pumped: "var(--source-pumped)",
-  battery: "var(--source-battery)",
-};
 /** Hydro and biomass share a colour, as they do on the charts */
 const GROUPS = {
   wind: ["wind"],
@@ -68,48 +48,13 @@ const groupOf = (k: StationKind) =>
 const LESS = "var(--map-low)";
 const MORE = "var(--map-high)";
 
-type Seen = Station & {
-  now: Totals;
-  shift?: Shift;
-  /** MW: over the day, or at the time that's picked, when it's below nothing for a store that's filling up */ mw: number;
-  less: number;
-  more: number;
-};
-
-function look(
-  stations: Station[],
-  day: Priced | null,
-  all: StationDay["all"] | null,
-  at: number | null,
-  hours: number,
-): Seen[] {
-  return stations.map((s) => {
-    if (!day || !all) {
-      return {
-        ...s,
-        now: s,
-        mw: (s.gwh * 1000) / hours,
-        less: (s.down * 1000) / hours,
-        more: (s.up * 1000) / hours,
-      };
-    }
-    const shift = all[s.id];
-    const now = dayTotals(shift, day);
-    const halves = day.price.length;
-    const of = (list: number[] | undefined, whole: number) =>
-      at === null ? whole : (list?.[at] ?? 0);
-    return {
-      ...s,
-      now,
-      shift,
-      mw: of(shift?.mw, (now.gwh * 2000) / halves),
-      less: at === null ? (now.down * 2000) / halves : of(shift?.down, 0) * 2,
-      more: at === null ? (now.up * 2000) / halves : of(shift?.up, 0) * 2,
-    };
-  });
-}
-
 /* ---------- The map ---------- */
+
+/** MW, for the circles that say how big is how much */
+const SIZES = [
+  { mw: 2000, name: "2 GW" },
+  { mw: 200, name: "200 MW" },
+];
 
 const radius = (mw: number, show: Show) =>
   Math.sqrt(Math.abs(mw)) * (show === "moved" ? 1.35 : 0.92);
@@ -361,6 +306,27 @@ function Drawing({
             opacity="0.7"
           />
         </g>
+        {/* They change size as it gets closer, so it's only said of the whole of it */}
+        {zoom === 1 && (
+          <g transform={`translate(64 ${ALL.w * SHAPE - 24})`} className="fill-none stroke-text">
+            {SIZES.map(({ mw, name }) => {
+              const r = radius(mw, show);
+              return (
+                <g key={name}>
+                  <circle cy={-r} r={r} strokeWidth="1.500" />
+                  <path d={`M0 ${-2 * r}H62`} strokeWidth="1" />
+                  <text
+                    x="66"
+                    y={-2 * r + 7}
+                    className="fill-text stroke-none text-[21px] tabular-nums"
+                  >
+                    {name}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        )}
         {order.map((s) => (
           <g key={s.id} transform={`translate(${s.x} ${s.y}) scale(${scale})`}>
             <Mark
@@ -442,6 +408,7 @@ function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Gro
       : STEPS;
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
+      {show === "earned" && <li className="w-full font-semibold">Next to the average price</li>}
       {items.map((s) => (
         <li key={s.name} className="flex items-center gap-2">
           <span aria-hidden className="size-3.5 rounded-full" style={{ background: s.ink }} />
@@ -452,275 +419,45 @@ function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Gro
   );
 }
 
-/* ---------- One station ---------- */
-
-/** What it did through the day, what it would've if it hadn't been told to stop, and the price under that. */
-function ShiftChart({
-  s,
-  day,
-  at,
-  onAt,
-}: {
-  s: Seen;
-  day: Priced;
-  at: number | null;
-  onAt: (n: number | null) => void;
-}) {
-  const halves = day.price.length;
-  const mw = Array.from({ length: halves }, (_, i) => s.shift?.mw?.[i] ?? 0);
-  // Told to generate less, a store fills up, which isn’t something it would have generated
-  const held = s.now.down >= 0.05 && !isStore(s.kind);
-  const could = mw.map((n, i) => n + (held ? (s.shift?.down?.[i] ?? 0) * 2 : 0));
-  const [least, most] = [Math.min(0, ...mw), Math.max(...could, 1)];
-  const [cheap, dear] = [Math.min(0, ...day.price), Math.max(...day.price, 20)];
-  const shared = { along: alongDay(halves), filled: halves, at, onAt };
-  return (
-    <div className="flex flex-col gap-2">
-      <figure>
-        <figcaption className="flex flex-wrap gap-x-4 text-sm">
-          <span className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="size-3 rounded-[3px]"
-              style={{ background: INK[s.kind] }}
-            />
-            {s.shift?.about ? "Generated, about, MW" : "Generated, MW"}
-            {at !== null && <strong className="tabular-nums">{num(mw[at])}</strong>}
-          </span>
-          {least < 0 && <span className="text-muted">Filling up’s under the line</span>}
-          {held && (
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden className="w-5 border-t-2 border-dashed border-text" />
-              If it hadn’t been told to generate less
-            </span>
-          )}
-        </figcaption>
-        <Frame
-          {...shared}
-          height={124}
-          low={least * 1.08}
-          top={most * 1.08}
-          lines={3}
-          label={`${s.name} generated at most ${num(Math.max(...mw))} MW, and on average ${num((s.now.gwh * 2000) / halves)}.${least < 0 ? ` It filled up at up to ${num(-least)} MW.` : ""}`}
-        >
-          {(to) => (
-            <>
-              <path
-                d={`${stepped(
-                  to,
-                  mw.map((n) => Math.max(0, n)),
-                )}V${to.y(0)}H${to.x(0)}Z`}
-                fill={INK[s.kind]}
-              />
-              {least < 0 && (
-                <path
-                  d={`${stepped(
-                    to,
-                    mw.map((n) => Math.min(0, n)),
-                  )}V${to.y(0)}H${to.x(0)}Z`}
-                  fill={INK[s.kind]}
-                  opacity="0.6"
-                />
-              )}
-              {held && (
-                <path
-                  d={stepped(to, could)}
-                  fill="none"
-                  className="stroke-text"
-                  strokeWidth="2"
-                  strokeDasharray="4 4"
-                />
-              )}
-            </>
-          )}
-        </Frame>
-      </figure>
-      <figure>
-        <figcaption className="flex items-center gap-1.5 text-sm">
-          <span aria-hidden className="h-1 w-5 rounded-full bg-chart" />
-          Market price, £ a MWh
-          {at !== null && <strong className="tabular-nums">{pounds(day.price[at])}</strong>}
-        </figcaption>
-        <Frame
-          {...shared}
-          height={96}
-          low={cheap * 1.1}
-          top={dear * 1.1}
-          lines={2}
-          label={`The market price ran from ${pounds(Math.min(...day.price))} to ${pounds(dear)} a MWh.`}
-        >
-          {(to) => (
-            <path
-              d={stepped(to, day.price)}
-              fill="none"
-              className="stroke-chart"
-              strokeWidth="2.500"
-              strokeLinejoin="round"
-            />
-          )}
-        </Frame>
-      </figure>
-    </div>
-  );
+/** What the map's showing, for the one station. */
+function inShort({ now }: Seen, show: Show) {
+  if (show === "made") return `Generated ${energy(now.gwh)}`;
+  if (show === "earned") {
+    return now.gwa === null ? "Nothing to earn on" : `${pounds(now.gwa)} a MWh`;
+  }
+  const all = [
+    { gwh: now.down, way: "less" },
+    { gwh: now.up, way: "more" },
+  ].filter((m) => m.gwh >= WORTH_SAYING);
+  return all.length
+    ? `Told to generate ${all.map((m) => `${energy(m.gwh)} ${m.way}`).join(", ")}`
+    : "Wasn’t told to change";
 }
 
-/** Something worth knowing about what it did, if there is anything. */
-function remark(s: Seen) {
-  const t = s.now;
-  if (s.kind === "wind" && t.down > t.gwh && t.down > 0.2) {
-    return "It was told to stop for more than it generated, most likely because the wires to where it’s wanted were full.";
-  }
-  if (t.up > t.gwh * 0.4 && t.up > 0.05 && s.kind === "gas") {
-    return "A lot of that was by request, to fill in where the wires can’t reach.";
-  }
-  return null;
-}
+/** Which one's picked, at the foot of the screen where its card's too far down to see. */
+const Found = ({ s, says, onMore }: { s: Seen; says: string; onMore: () => void }) => (
+  <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 rounded-xl border border-edge bg-card py-1 pr-1 pl-3 shadow-lg sm:bottom-2 lg:hidden">
+    <span
+      aria-hidden
+      className="size-3 shrink-0 rounded-full"
+      style={{ background: INK[s.kind] }}
+    />
+    <p className="min-w-0 flex-1 text-[15px] leading-tight">
+      <strong className="block truncate">{s.name}</strong>
+      <span className="tabular-nums">{says}</span>
+    </p>
+    <Quiet className="shrink-0 px-3" onClick={onMore}>
+      See more
+      <ArrowDown className="size-4" aria-hidden />
+    </Quiet>
+  </div>
+);
 
-const SAVED: Record<StationKind, string> = {
-  wind: "It had already sold that power and kept the money, so it gave some of it back.",
-  solar: "It had already sold that power and kept the money, so it gave some of it back.",
-  nuclear: "It had already sold that power and kept the money, so it gave some of it back.",
-  gas: "It had already sold that power and kept the money. Not generating it saved on gas, so it paid some of the saving back.",
-  biomass:
-    "It had already sold that power and kept the money. Not generating it saved on fuel, so it paid some of the saving back.",
-  hydro:
-    "It had already sold that power and kept the money. It got to keep the water too, so it paid some of that back.",
-  pumped: "Mostly that’s it buying cheap power to pump water back up with.",
-  battery: "Mostly that’s it buying cheap power to fill up with.",
-};
-
-/** Who paid who for being moved, how much, and why. Nothing's said about pennies. */
-function paidFor(
-  kind: StationKind,
-  way: "less" | "more",
-  gwh: number,
-  paid: number,
-  year: boolean,
-) {
-  if (Math.abs(paid) < 500 || gwh < 0.05) return null;
-  const sum = `${money(Math.abs(paid))} (${pounds(Math.abs(paid) / (gwh * 1000))} a MWh)`;
-  // Over a year it can go both ways, and this is what's left
-  const it = year ? "All in, it" : "It";
-  if (way === "more") {
-    return paid > 0
-      ? `${it} was paid ${sum} to generate more.`
-      : `${it} paid ${sum} to generate more.`;
-  }
-  if (paid < 0) return `${it} paid ${sum} to generate less. ${SAVED[kind]}`;
-  return `${it} was paid ${sum} to generate less.${kind === "wind" || kind === "solar" ? " There’s no fuel to save, and it can miss out on support payments for what it doesn’t generate." : ""}`;
-}
-
-function Card({
-  s,
-  day,
-  live,
-  planned,
-  avg,
-  at,
-  play,
-}: {
-  s: Seen;
-  day: Priced | null;
-  live: boolean;
-  planned: boolean;
-  avg: number;
-  at: number | null;
-  play: Playing;
-}) {
-  const t = s.now;
-  const note = live ? null : remark(s);
-  const store = isStore(s.kind);
-  const about = s.shift?.about ? "About " : "";
-  const paid = [
-    paidFor(s.kind, "less", t.down, t.downPaid, day === null),
-    paidFor(s.kind, "more", t.up, t.upPaid, day === null),
-  ].filter((l) => l !== null);
-  const rows: [string, string][] = [
-    [
-      `${store ? "Gave back" : "Generated"}${live ? " so far" : ""}`,
-      `${about}${num(t.gwh, t.gwh < 10 ? 1 : 0)} GWh`,
-    ],
-  ];
-  if (t.gwa !== null) {
-    rows.push([
-      store ? "Sold it at" : "Earned (GWA)",
-      `${about}${pounds(t.gwa)} a MWh${avg > 1 ? `, ${num((t.gwa / avg) * 100)}% of the average` : ""}`,
-    ]);
-  }
-  if (t.filledAt !== null) {
-    rows.push([
-      "Filled up at",
-      `${about}${pounds(t.filledAt)} a MWh, with ${num(t.filled, t.filled < 10 ? 1 : 0)} GWh`,
-    ]);
-  }
-  if (t.down >= 0.05) {
-    rows.push(["Told to generate less", `${num(t.down, t.down < 10 ? 1 : 0)} GWh`]);
-  }
-  if (t.up >= 0.05) rows.push(["Asked for more", `${num(t.up, t.up < 10 ? 1 : 0)} GWh`]);
-  if (t.down < 0.05 && t.up < 0.05) rows.push(["Balancing", "Not asked to change"]);
-  return (
-    <div
-      aria-live={play.running ? "off" : "polite"}
-      className="rounded-2xl border-2 px-4 py-3"
-      style={{ borderColor: INK[s.kind] }}
-    >
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="display text-2xl">{s.name}</span>
-        <span className="text-[15px] text-muted">
-          {KIND_NAMES[s.kind]}
-          {at !== null && day
-            ? `, ${s.mw < 0 ? "filling up at " : ""}${num(Math.abs(s.mw))} MW ${live && at === day.price.length - 1 ? "now" : `at ${clock(at)}`}`
-            : ""}
-        </span>
-      </p>
-      <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[15px]">
-        {rows.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-muted">{k}</dt>
-            <dd className="font-semibold">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {paid.map((line) => (
-        <p key={line} className="mt-2 text-[15px]">
-          {line}
-        </p>
-      ))}
-      {day && s.shift && (
-        <div className="mt-3">
-          <ShiftChart s={s} day={day} at={at} onAt={play.pick} />
-        </div>
-      )}
-      {note && <p className="mt-2 text-[15px]">{note}</p>}
-      {s.shift?.about && !planned && (
-        <p className="mt-2 text-sm text-muted">
-          Some of its meter readings are missing for this day, so this goes by what it planned and
-          what it was told to change.
-        </p>
-      )}
-      {day && s.gwa !== null && (
-        <p className="mt-2 text-[15px] text-muted">
-          Over the year it {store ? "gave back" : "generated"} {num(s.gwh)} GWh at {pounds(s.gwa)} a
-          MWh
-          {s.down >= 1 ? `, and was told not to generate ${num(s.down)} more` : ""}.
-        </p>
-      )}
-      {s.near && (
-        <p className="mt-2 text-sm text-muted">
-          Drawn at the nearest town, so it’s only roughly there.
-        </p>
-      )}
-    </div>
-  );
-}
-
-const gwhOf = (n: number) => `${num(n, n < 10 ? 1 : 0)} GWh`;
-/** £ a MWh it was paid to be moved, or paid itself if it's below nothing. */
-const pricedAt = (gwh: number, paid: number) => (gwh >= 0.05 ? paid / (gwh * 1000) : null);
+/* ---------- All of them, in order ---------- */
 
 const LISTS: Record<Show, { name: string; by: (s: Seen) => number; says: (s: Seen) => string }[]> =
   {
-    made: [{ name: "Generated the most", by: (s) => s.now.gwh, says: (s) => gwhOf(s.now.gwh) }],
+    made: [{ name: "Generated the most", by: (s) => s.now.gwh, says: (s) => energy(s.now.gwh) }],
     earned: [
       {
         name: "Earned the most a MWh",
@@ -737,12 +474,13 @@ const LISTS: Record<Show, { name: string; by: (s: Seen) => number; says: (s: See
       {
         name: "Told to generate less",
         by: (s) => s.now.down,
-        says: (s) => `${gwhOf(s.now.down)} at ${pounds(pricedAt(s.now.down, s.now.downPaid) ?? 0)}`,
+        says: (s) =>
+          `${energy(s.now.down)} at ${pounds(pricedAt(s.now.down, s.now.downPaid) ?? 0)}`,
       },
       {
         name: "Asked for more",
         by: (s) => s.now.up,
-        says: (s) => `${gwhOf(s.now.up)} at ${pounds(pricedAt(s.now.up, s.now.upPaid) ?? 0)}`,
+        says: (s) => `${energy(s.now.up)} at ${pounds(pricedAt(s.now.up, s.now.upPaid) ?? 0)}`,
       },
     ],
   };
@@ -758,6 +496,8 @@ const COLUMNS = [
   "Price of less",
   "Told more, GWh",
   "Price of more",
+  "At the market price",
+  "For balancing",
 ];
 const priced = (gwh: number, paid: number) => {
   const at = pricedAt(gwh, paid);
@@ -809,6 +549,8 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
                       priced(s.now.down, s.now.downPaid),
                       num(s.now.up, 1),
                       priced(s.now.up, s.now.upPaid),
+                      s.now.sold === null ? "" : money(s.now.sold),
+                      money(s.now.downPaid + s.now.upPaid),
                     ].map((v, i) => (
                       <td key={COLUMNS[i]} className="px-2 py-1.5 text-right">
                         {v}
@@ -844,7 +586,7 @@ function Lists({
           <h2 className="font-bold">{name}</h2>
           <ol className="mt-1">
             {seen
-              .filter((s) => counts(s, show, day) && (show === "earned" || by(s) >= 0.05))
+              .filter((s) => counts(s, show, day) && (show === "earned" || by(s) >= WORTH_SAYING))
               .toSorted((a, b) => by(b) - by(a))
               .slice(0, 5)
               .map((s) => (
@@ -881,7 +623,7 @@ const explained = (show: Show, at: number | null, avg: number, over: string) => 
     return `The bigger the circle, the more it ${at === null ? "generated" : "was generating"}. A hollow one’s filling up.`;
   }
   if (show === "earned") {
-    return `The GWA is the average price each station got ${over}, counting each half hour by how much it generated in it. They all get the same price at the same time, so what sets them apart is when they generate. The average was ${pounds(avg)}.`;
+    return `The GWA is the average price each station got ${over}, counting each half hour by how much it generated in it. We count them all at the market price, so what sets them apart is when they generate. The average was ${pounds(avg)}.`;
   }
   return "Who the National Energy System Operator told to turn down, and who it asked to generate more, often because the wires in between were full. Each station names its own price for it, so they’re all different. A minus is what the station paid back.";
 };
@@ -893,24 +635,27 @@ export function StationMap({
   live,
   play,
   looking,
+  show,
 }: {
   days: Day[];
   day: Priced | null;
   live?: Live;
   play: Playing;
   looking: Looking;
+  show: Show;
 }) {
   const slider = useId();
   const find = useId();
   const { data: stations, isError: lost } = useStations();
-  const { data: week, isError: missing } = useStationDays(day && !live ? day.date : null);
-  const [show, setShow] = useState<Show>("made");
+  const { data: found, isError: missing } = useStationDay(day && !live ? day.date : null);
+  const { data: whole } = useWholeYear();
   const [off, setOff] = useState<Set<Group>>(new Set());
-  const [chosen, setChosen] = useState<number | null>(null);
-  const found = day && week?.find((d) => d.date === day.date);
+  const { station: chosen } = useLookingAt();
+  const setChosen = (station: number) => look({ station });
+  const card = useRef<HTMLDivElement>(null);
   const all = live ? live.all : found?.all;
   const planned = live !== undefined || (found ? "planned" in found : false);
-  if (lost || missing || (day && week && !found)) {
+  if (lost || missing || (day && found === null)) {
     return (
       <div className="rounded-xl bg-soft px-4 py-3">
         <p className="font-bold">No map for this one</p>
@@ -937,7 +682,7 @@ export function StationMap({
   const at = timed ? play.at : null;
   const some = days.filter((d) => d.date <= stations.to);
   const avg = day ? average(day) : averageOver(some);
-  const seen = look(stations.all, day, all ?? null, at, some.length * 24);
+  const seen = seeAll(stations.all, day, all ?? null, at, some.length * 24, whole?.sold);
   const shown = show === "made" ? seen.filter((s) => !off.has(groupOf(s.kind))) : seen;
   const lead = shown
     .filter((s) => counts(s, show, day !== null))
@@ -950,6 +695,7 @@ export function StationMap({
           .toSorted((a, b) => b.now.gwh - a.now.gwh)[0]
       : null;
   const picked = shown.find((s) => s.id === chosen) ?? windy ?? lead;
+  const same = seen.filter((s) => s.kind === picked?.kind);
   /** Picked by name, so it might not be in view */
   const goTo = (id: number) => {
     setChosen(id);
@@ -964,14 +710,14 @@ export function StationMap({
           options={Object.keys(SHOWS) as Show[]}
           names={SHOWS}
           value={show}
-          onChange={setShow}
+          onChange={(to) => look({ show: to })}
         />
         <p className="max-w-[75ch] text-[15px]">
           {explained(show, at, avg, live ? "so far today" : day ? "over the day" : "over the year")}
         </p>
       </div>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-8">
-        <div className="mx-auto flex w-full max-w-[460px] flex-col gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-8">
+        <div className="mx-auto flex w-full max-w-[460px] flex-col gap-3 lg:sticky lg:top-4">
           {timed && (
             <div className="flex items-center gap-2">
               <Quiet
@@ -988,9 +734,8 @@ export function StationMap({
               <label htmlFor={slider} className="sr-only">
                 Time of day
               </label>
-              <input
+              <Slider
                 id={slider}
-                type="range"
                 min={-1}
                 max={day.price.length - 1}
                 value={at ?? -1}
@@ -998,7 +743,7 @@ export function StationMap({
                 onChange={(e) =>
                   play.pick(Number(e.target.value) < 0 ? null : Number(e.target.value))
                 }
-                className="h-11 min-w-0 flex-1 accent-chart"
+                className="flex-1"
               />
               <output
                 htmlFor={slider}
@@ -1014,6 +759,18 @@ export function StationMap({
               </output>
             </div>
           )}
+          {/* On a phone it goes under the map, so the map isn't pushed down the screen */}
+          <div className="max-lg:order-1">
+            <Key
+              show={show}
+              off={off}
+              onOff={(g) => {
+                const next = new Set(off);
+                if (!next.delete(g)) next.add(g);
+                setOff(next);
+              }}
+            />
+          </div>
           <Drawing
             seen={shown}
             show={show}
@@ -1023,20 +780,19 @@ export function StationMap({
             onPick={setChosen}
             label={`Map of ${shown.length} power stations${day ? ` on ${dayName(day.date)}` : " over the year"}. The lists say the same.`}
           />
-          <p className="text-sm text-muted">
-            Pinch to zoom, or hold Ctrl and scroll. Drag to move about.
+          {picked && (
+            <Found
+              s={picked}
+              says={inShort(picked, show)}
+              onMore={() => card.current?.scrollIntoView()}
+            />
+          )}
+          <p className="text-sm text-muted max-lg:order-1">
+            <span className="pointer-coarse:hidden">Hold Ctrl and scroll to zoom.</span>
+            <span className="hidden pointer-coarse:inline">Pinch to zoom.</span> Drag to move about.
           </p>
-          <Key
-            show={show}
-            off={off}
-            onOff={(g) => {
-              const next = new Set(off);
-              if (!next.delete(g)) next.add(g);
-              setOff(next);
-            }}
-          />
           {planned && (
-            <p className="rounded-xl bg-soft px-4 py-3 text-[15px]">
+            <p className="rounded-xl bg-soft px-4 py-3 text-[15px] max-lg:order-1">
               <strong>Near enough, not exact.</strong> Every station has to say what it’s about to
               generate. This is that, plus what the grid’s told it to change. The meters take about
               a week to be read{live ? "" : ", and then they’ll be used instead"}.
@@ -1063,17 +819,32 @@ export function StationMap({
                 ))}
             </select>
           </div>
-          {picked && (
-            <Card
-              s={picked}
-              day={day}
-              live={live !== undefined}
-              planned={planned}
-              avg={avg}
-              at={at}
-              play={play}
-            />
+          {!shown.length && (
+            <p role="status" className="rounded-xl bg-soft px-4 py-3">
+              Everything’s switched off. Press one of the kinds by the map to bring it back.
+            </p>
           )}
+          <div ref={card} className="scroll-mt-4">
+            {picked && (
+              <StationCard
+                // What's picked out on its charts belongs to the one station
+                key={picked.id}
+                s={picked}
+                rank={{
+                  at: same.filter((s) => s.now.gwh > picked.now.gwh).length + 1,
+                  of: same.length,
+                }}
+                days={some}
+                day={day}
+                live={live !== undefined}
+                planned={planned}
+                avg={avg}
+                filling={fillingIn(seen)}
+                at={at}
+                play={play}
+              />
+            )}
+          </div>
           <Lists
             seen={shown}
             show={show}

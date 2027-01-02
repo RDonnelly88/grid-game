@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Terms } from "@/components/terms";
 import { Card, MAIN, PageHead } from "@/components/ui";
 
 const FRESH = [
@@ -8,8 +9,8 @@ const FRESH = [
     what: "Where the country’s power’s coming from is a few minutes old. What each station’s up to is what it said it was about to do, plus what the grid’s told it to change.",
   },
   {
-    name: "Mid-morning",
-    what: "Yesterday’s power, prices and balancing come in, and calls on it are scored.",
+    name: "The day after",
+    what: "Yesterday’s power, prices and balancing come in over the morning, and calls on it are scored once they’re all there.",
   },
   {
     name: "A week or so on",
@@ -28,7 +29,7 @@ const PRICES = [
   },
   {
     name: "System price",
-    what: "What anyone pays, or gets, for generating or using a different amount from what they’d said. There’s one for the whole country each half hour.",
+    what: "What anyone pays, or gets, for generating or using a different amount from what they’d sold or bought. There’s one for the whole country each half hour.",
   },
   {
     name: "Balancing prices",
@@ -36,23 +37,9 @@ const PRICES = [
   },
   {
     name: "GWA",
-    what: "Generation-weighted average: what a station’s power fetched on average, counting each half hour by how much it generated in it. In any one half hour everybody gets the same, so it only means something over a day or more.",
+    what: "Generation-weighted average: what a station’s power fetched on average, counting each half hour by how much it generated in it. Everybody’s counted at the market price, so it only means something over a day or more.",
   },
 ];
-
-const Terms = ({ all }: { all: { name: string; what: string }[] }) => (
-  <dl className="mt-2">
-    {all.map(({ name, what }) => (
-      <div
-        key={name}
-        className="border-t border-edge py-3 first:border-0 sm:grid sm:grid-cols-[150px_1fr] sm:gap-4"
-      >
-        <dt className="font-bold">{name}</dt>
-        <dd>{what}</dd>
-      </div>
-    ))}
-  </dl>
-);
 
 export function About() {
   return (

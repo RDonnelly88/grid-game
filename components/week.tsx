@@ -34,11 +34,15 @@ import { clues, headline, standfirst } from "@/lib/story";
 import {
   KINDS,
   MOST,
+  PLAYING,
   ROUNDS,
   banked,
+  beat,
+  easyCall,
+  easyWeek,
   ending,
+  level,
   pickWeek,
-  readGame,
   results,
   type Call,
   type Game,
@@ -46,7 +50,6 @@ import {
   type Settled,
 } from "@/lib/week";
 
-const PLAYING: Store<Game | null> = { key: "grid-game.week", read: readGame, initial: null };
 const BEST: Store<number | null> = {
   key: "grid-game.points",
   read: (v) => (typeof v === "number" ? v : null),
@@ -55,10 +58,7 @@ const BEST: Store<number | null> = {
 
 function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call) => void }) {
   const [today, tomorrow] = [days[at], days[at + 1]];
-  const [call, setCall] = useState<Call>({
-    wind: Math.round(forecastGwh(tomorrow)),
-    price: Math.round(average(today)),
-  });
+  const [call, setCall] = useState(easyCall(today, tomorrow));
   return (
     <section
       id="call"
@@ -73,7 +73,12 @@ function Guess({ days, at, onCall }: { days: Day[]; at: number; onCall: (c: Call
           </li>
         ))}
       </ul>
-      <ForecastChart next={tomorrow.forecast} was={today.made.wind} name="Today’s wind" />
+      <ForecastChart
+        next={tomorrow.forecast}
+        was={today.made.wind}
+        name="Today"
+        price={{ last: today.price, name: "Today" }}
+      />
       <Dials
         call={call}
         onCall={setCall}
@@ -140,12 +145,15 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
 function End({
   all,
   week,
+  easy,
   game,
   fresh,
   onAgain,
 }: {
   all: Settled[];
   week: Day[];
+  /** What going the easy way would have got */
+  easy: number;
   game: Game;
   fresh: boolean;
   onAgain: () => void;
@@ -156,7 +164,7 @@ function End({
     all.reduce((n, r) => n + r.windPoints, 0),
     all.reduce((n, r) => n + r.pricePoints, 0),
   ];
-  const beat = all.filter((r) => r.windOff < Math.abs(r.forecast - r.wind)).length;
+  const [better, same] = [beat(all), level(all)];
   return (
     <section aria-label="How the week went" className="flex flex-col gap-4">
       <div>
@@ -217,13 +225,14 @@ function End({
       <p>
         You were closer than the official wind forecast on{" "}
         <strong>
-          {beat} of the {all.length} days
+          {better} of the {all.length} days
         </strong>
-        .
+        {same > 0 && `, and level with it on ${same}`}. Going with the forecast and the last day’s
+        price every time would’ve got <strong>{easy}</strong>.
       </p>
       <Verdict tone="fair" title="For next time">
         <p>
-          {beat < 4
+          {better < 4
             ? "The forecast’s often too high, as it doesn’t know which turbines will be told to stop when the wires are full. The windier it is, the more you should knock off."
             : price < 250
               ? "For the price, start from today’s and move it by how the wind’s changing. Then look at the calendar, as Mondays are often dearer and Saturdays cheaper."
@@ -273,32 +282,36 @@ function Playing({
     if (calls.length === ROUNDS) best(banked(results(days, start, calls)));
     setAt(null);
     top.current?.scrollIntoView();
+    // The button that had it has gone
+    top.current?.focus({ preventScroll: true });
   };
   return (
-    <main ref={top}>
-      <div className="sticky top-0 z-20 flex min-h-12 items-center justify-between gap-3 bg-bar px-4 text-white">
-        <p className="font-semibold">{over ? "Week done" : `Night ${n + 1} of ${ROUNDS}`}</p>
-        <p className="tabular-nums">
-          <strong>
-            <Counter value={total} />
-          </strong>{" "}
-          {game.beat === undefined || over ? "points" : `of ${game.beat} to beat`}
-        </p>
-        {!over && (
-          <button
-            type="button"
-            onClick={() => document.querySelector("#call")?.scrollIntoView()}
-            className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3"
-          >
-            Your call
-            <ArrowDown className="size-4" aria-hidden />
-          </button>
-        )}
+    <main ref={top} tabIndex={-1} className="outline-none">
+      <div className="sticky top-0 z-20 bg-bar text-white">
+        <div className="mx-auto flex min-h-12 max-w-[1080px] items-center justify-between gap-3 px-4">
+          <p className="font-semibold">{over ? "Week done" : `Night ${n + 1} of ${ROUNDS}`}</p>
+          <p className="tabular-nums">
+            <strong>
+              <Counter value={total} />
+            </strong>{" "}
+            {game.beat === undefined || over ? "points" : `of ${game.beat} to beat`}
+          </p>
+          {!over && (
+            <button
+              type="button"
+              onClick={() => document.querySelector("#call")?.scrollIntoView()}
+              className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3"
+            >
+              Your call
+              <ArrowDown className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
       </div>
       <div className="relative overflow-hidden">
         <Scene day={day} at={at} className="mx-auto block w-full max-w-[720px]" />
       </div>
-      <div className="relative mx-auto -mt-3 flex max-w-[720px] flex-col gap-7 rounded-t-2xl bg-card px-4 pt-5 pb-10 text-text sm:mb-10 sm:rounded-2xl sm:px-7">
+      <div className="relative mx-auto -mt-3 mb-6 flex max-w-[720px] flex-col gap-7 rounded-2xl bg-card px-4 pt-5 pb-10 text-text sm:mb-10 sm:px-7">
         {/* As wide as the picture, so each number's under what it's for */}
         <div className="-mx-4 sm:-mx-7">
           <Levels day={day} at={at} />
@@ -310,6 +323,7 @@ function Playing({
           <End
             all={all}
             week={days.slice(start + 1, start + ROUNDS + 1)}
+            easy={easyWeek(days, start)}
             game={game}
             fresh={fresh}
             onAgain={onAgain}
@@ -322,7 +336,7 @@ function Playing({
           ) : (
             <h1 className="display text-4xl text-balance">{headline(day, usual)}</h1>
           )}
-          <p className="mt-1.5 text-[17px]">{standfirst(day)}</p>
+          <p className="mt-1.5 text-[17px]">{standfirst([day])}</p>
         </header>
         {last && (
           <Outcome
@@ -359,7 +373,7 @@ function Front({ day, children }: { day: Day; children: ReactNode }) {
       <div className="relative overflow-hidden">
         <Scene day={day} at={null} className="mx-auto block w-full max-w-[720px]" />
       </div>
-      <div className="relative mx-auto -mt-3 max-w-[720px] rounded-t-2xl bg-card px-4 pt-6 pb-10 text-text sm:mb-10 sm:rounded-2xl sm:px-7">
+      <div className="relative mx-auto -mt-3 mb-6 max-w-[720px] rounded-2xl bg-card px-4 pt-6 pb-10 text-text sm:mb-10 sm:px-7">
         {children}
       </div>
     </main>
@@ -435,8 +449,8 @@ export function Week() {
     <Front day={windy}>
       {asked && (
         <p role="status" className="mb-5 rounded-xl bg-fair-soft px-4 py-3">
-          <strong>That week’s blown away.</strong> Only the past year’s kept, so the one you were
-          sent is gone. Pick another and send that back.
+          <strong>That week can’t be played.</strong> It has to be over, and no more than a year
+          ago. Pick another and send that back.
         </p>
       )}
       <Pick

@@ -29,11 +29,15 @@ import {
   type StationDay,
   type Stations,
 } from "@/lib/station";
-import { clues, gridSays, headline, standfirst, why, yearSays } from "@/lib/story";
+import { clues, gridSays, headline, standfirst, why } from "@/lib/story";
 import {
   KINDS,
   ROUNDS,
   banked,
+  beat,
+  easyCall,
+  easyWeek,
+  level,
   pickWeek,
   readGame,
   results,
@@ -64,6 +68,16 @@ const play = (guess: (today: Day, tomorrow: Day, lately: Day[]) => Call) =>
     )
     .toSorted((a, b) => a - b);
 const middle = (all: number[]) => all[Math.floor(all.length / 2)];
+
+it("calls it level, and not a win, when somebody goes with the forecast all week", () => {
+  for (const s of starts) {
+    const calls = Array.from({ length: ROUNDS }, (_, i) => easyCall(days[s + i], days[s + i + 1]));
+    const all = results(days, s, calls);
+    expect([beat(all), level(all)]).toEqual([0, ROUNDS]);
+    for (const r of all) expect(Math.abs(r.forecast - r.wind)).toBe(r.windOff);
+    expect(easyWeek(days, s)).toBe(banked(all));
+  }
+});
 
 describe("the days", () => {
   it("are all there, and whole", () => {
@@ -254,9 +268,9 @@ it("there's something sensible to say about every day", () => {
   for (let i = 7; i < days.length; i++) {
     const [y, d] = [days[i - 1], days[i]];
     for (const s of [
-      ...gridSays(d),
+      ...gridSays([d], "Over the day"),
       headline(d, averageOver(days)),
-      standfirst(d),
+      standfirst([d]),
       why(y, d),
       ...clues(days.slice(i - 7, i), d),
     ]) {
@@ -264,7 +278,9 @@ it("there's something sensible to say about every day", () => {
       expect(s.length).toBeGreaterThan(5);
     }
   }
-  for (const s of yearSays(days)) expect(s).not.toMatch(SENSIBLE);
+  for (const s of [...gridSays(days, "Over the year"), standfirst(days)]) {
+    expect(s).not.toMatch(SENSIBLE);
+  }
 });
 
 it("a day's called cheap or dear by what's usual, not by a fixed price", () => {
@@ -494,6 +510,17 @@ describe("what a station generated", () => {
       1950 - 57,
       undefined,
     ]);
+  });
+
+  it("doesn’t believe a meter that reads far more than the unit can give", async () => {
+    // It said it could only give 300, but it's allowed 420, and it's near enough to that most of the time
+    elexon({ "T_BROKE-1": (i) => (i === 5 ? 1380 : i === 6 ? 440 : i === 7 ? 500 : 390) }, "SF", {
+      "T_BROKE-1": () => 300,
+    });
+    const allowed = new Map([["T_BROKE-1", 420]]);
+    const { "T_BROKE-1": broke } = await fetchUnits(date, ["T_BROKE-1"], true, allowed);
+    expect(broke.mw?.slice(4, 9)).toEqual([390, 300, 440, 300, 390]);
+    expect(broke.about).toBe(true);
   });
 
   it("takes the meters’ word for it once they’ve been corrected", async () => {

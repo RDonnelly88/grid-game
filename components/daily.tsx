@@ -3,7 +3,8 @@
 import { ArrowRight, Check, Share } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { ForecastChart } from "@/components/charts";
 import { WithDays } from "@/components/days";
@@ -36,7 +37,7 @@ import { POP } from "@/lib/motion";
 import { useForecast, useLive } from "@/lib/queries";
 import { clues } from "@/lib/story";
 import { num, pounds } from "@/lib/units";
-import type { Call } from "@/lib/week";
+import { PLAYING, ROUNDS, type Call } from "@/lib/week";
 
 const STEPS = [
   {
@@ -124,6 +125,8 @@ function Tomorrow({
   const { data: next, isError, refetch } = useForecast(date);
   const { data: live } = useLive();
   const [changing, setChanging] = useState(false);
+  const locked = useRef<HTMLParagraphElement>(null);
+  const dials = useRef<HTMLDivElement>(null);
   // Until a dial's moved, it's whatever there is to go by, which can still be on its way
   const [moved, setMoved] = useState<Call | null>(null);
   const last = days[days.length - 1];
@@ -162,6 +165,7 @@ function Tomorrow({
                 next={next.forecast}
                 was={(soFar ?? last).made.wind}
                 name={soFar ? "Today so far" : weekday(last.date)}
+                price={{ last: last.price, name: weekday(last.date), today: soFar?.price }}
               />
             </>
           ) : (
@@ -178,7 +182,6 @@ function Tomorrow({
               </div>
             </div>
           )}
-          {!done && <Lately days={days.slice(-30)} call={call} />}
         </div>
         {done ? (
           <motion.div
@@ -188,7 +191,12 @@ function Tomorrow({
             transition={POP}
             className="flex flex-col gap-4"
           >
-            <p role="status" className="flex gap-2 font-bold text-good">
+            <p
+              ref={locked}
+              tabIndex={-1}
+              role="status"
+              className="flex scroll-my-24 gap-2 font-bold text-good"
+            >
               <Check className="mt-0.5 size-5 shrink-0" aria-hidden />
               Locked in. Come back on {weekday(daysAfter(date, 1))} morning to see how you did.
             </p>
@@ -197,15 +205,18 @@ function Tomorrow({
             <Quiet
               className="self-start"
               onClick={() => {
-                setMoved(saved);
-                setChanging(true);
+                flushSync(() => {
+                  setMoved(saved);
+                  setChanging(true);
+                });
+                dials.current?.focus({ preventScroll: true });
               }}
             >
               Change it
             </Quiet>
           </motion.div>
         ) : (
-          <div className="flex flex-col gap-5">
+          <div ref={dials} tabIndex={-1} className="flex flex-col gap-5 outline-none">
             <Dials
               call={call}
               onCall={setMoved}
@@ -218,13 +229,19 @@ function Tomorrow({
                 { name: weekday(last.date), at: average(last) },
               ]}
             />
+            <Lately days={days.slice(-30)} call={call} />
             <Go
               className="w-full"
               disabled={!next && !isError}
               onClick={() => {
-                onSave(date, call);
-                setChanging(false);
-                setMoved(null);
+                flushSync(() => {
+                  onSave(date, call);
+                  setChanging(false);
+                  setMoved(null);
+                });
+                // The button that was pressed has gone, and was a good bit further down than this
+                locked.current?.focus({ preventScroll: true });
+                locked.current?.scrollIntoView({ block: "nearest" });
               }}
             >
               Lock it in
@@ -366,21 +383,29 @@ function Record({ done, run }: { done: Done[]; run: number }) {
   );
 }
 
-const Practise = () => (
-  <Card className="flex flex-col gap-3">
-    <div>
-      <h2 className="display text-2xl">Can’t wait till tomorrow?</h2>
-      <p className="mt-1">
-        Play a week that’s already been. Seven calls in a row, scored as you go, and a link to send
-        somebody to beat.
-      </p>
-    </div>
-    <Link href="/week" className={`${GO} self-start`}>
-      Play a past week
-      <ArrowRight className="size-5" aria-hidden />
-    </Link>
-  </Card>
-);
+function Practise({ days }: { days: Day[] }) {
+  const { value: game } = useStored(PLAYING);
+  const on = game && days.some((d) => d.date === game.from) ? game.calls.length : 0;
+  const halfway = on > 0 && on < ROUNDS;
+  return (
+    <Card className="flex flex-col gap-3">
+      <div>
+        <h2 className="display text-2xl">
+          {halfway ? "You’ve a week on the go" : "Can’t wait till tomorrow?"}
+        </h2>
+        <p className="mt-1">
+          {halfway
+            ? `You’ve made ${on} of the ${ROUNDS} calls in a past week, and the next one’s waiting for you.`
+            : "Play a week that’s already been. Seven calls in a row, scored as you go, and a link to send somebody to beat."}
+        </p>
+      </div>
+      <Link href="/week" className={`${GO} self-start`}>
+        {halfway ? "Carry on with it" : "Play a past week"}
+        <ArrowRight className="size-5" aria-hidden />
+      </Link>
+    </Card>
+  );
+}
 
 /** Side by side where there's room, and all the way across for one on its own. */
 const SIDES = "flex flex-wrap gap-5 *:min-w-0 *:flex-1 *:basis-[320px]";
@@ -412,7 +437,7 @@ function Board({ days }: { days: Day[] }) {
       />
       <div className={SIDES}>
         {done.length > 0 && <Record done={done} run={streak(calls, today)} />}
-        <Practise />
+        <Practise days={days} />
       </div>
     </div>
   );

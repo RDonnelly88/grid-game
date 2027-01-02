@@ -26,7 +26,9 @@ test("takes a call on tomorrow, keeps it, and lets it be changed", async ({ page
   await page.getByRole("button", { name: "Wind tomorrow: more" }).click();
   await page.getByRole("button", { name: "Lock it in" }).click();
   const locked = page.getByText(`Come back on ${weekday(daysAfter(tomorrow, 1))} morning`);
-  await expect(locked).toBeVisible();
+  // The button's a long way down from it on a phone
+  await expect(locked).toBeInViewport();
+  await expect(locked).toBeFocused();
   await page.reload();
   await expect(locked).toBeVisible();
   await page.getByRole("button", { name: "Change it" }).click();
@@ -55,6 +57,21 @@ test("scores a call once its day’s in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: dayName(last.date) })).toBeVisible();
   await expect(page.getByText(/^\d+ out of 100$/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your record" })).toBeVisible();
+});
+
+test("fetches yesterday itself if the site was built before it was in", async ({ page }) => {
+  const built = days.at(-2)!;
+  await page.route("**/days.json", (r) => r.fulfill({ json: days.slice(0, -1) }));
+  await page.route(`**/since/${built.date}`, (r) =>
+    r.fulfill({ json: { days: [last], stations: [{ date: last.date, all: {} }] } }),
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: new RegExp(`^${weekday(last.date)}:`) }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: new RegExp(`^${weekday(built.date)}:`) }),
+  ).toHaveCount(0);
 });
 
 test("can still be played without a forecast, or anything from Elexon", async ({ page }) => {

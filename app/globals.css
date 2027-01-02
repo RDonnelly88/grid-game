@@ -36,7 +36,7 @@
   --map-shore: #7fb59b;
   --map-near: #cfe3dc;
   --map-low: #1f5fae;
-  --map-lowish: #6f9fd8;
+  --map-lowish: #4f87cc;
   --map-even: #8a9496;
   --map-highish: #e08a3c;
   --map-high: #b8430f;
@@ -171,6 +171,43 @@ body {
     line-height: 1.08;
     letter-spacing: -0.01em;
   }
+}
+
+/* A browser's own slider is grey, whatever colour the page is */
+.slider {
+  appearance: none;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--chart) var(--part), var(--edge) 0) center / 100% 6px
+    no-repeat;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--chart);
+  box-shadow: 0 0 0 1.5px var(--chart);
+}
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--chart);
+  box-shadow: 0 0 0 1.5px var(--chart);
+}
+@media (forced-colors: active) {
+  .slider {
+    appearance: auto;
+  }
+}
+
+/* Shaded down the side while there's more of it to see. The card covers the shade once it's at the end */
+.scrolls {
+  background:
+    linear-gradient(to left, var(--card) 40%, transparent) right / 48px 100% no-repeat local,
+    linear-gradient(to left, var(--edge), transparent) right / 20px 100% no-repeat scroll;
 }
 
 .blades {

@@ -1,4 +1,4 @@
-import type { Day, Stores } from "./day";
+import { MADE, type Day, type Flows, type Made, type Stores } from "./day";
 
 /** What a station runs on. */
 export const KIND_NAMES = {
@@ -62,13 +62,16 @@ export type Shift = {
 export type StationDay = { date: string; planned?: true; all: Record<string, Shift> };
 
 /** Today so far, from midnight to now, with the half hour we're in at the end. */
-export type Live = Pick<Day, "date" | "price" | "system" | "made" | "gave"> & {
+export type Live = Omit<Day, "forecast"> & {
   at: string;
   all: Record<string, Shift>;
 };
 
 /** All the map needs to know of a day */
 export type Priced = Pick<Day, "date" | "price">;
+
+/** Days that have finished since the ones the site was built with, and what each station did on them. */
+export type Since = { days: Day[]; stations: StationDay[] };
 
 /** The days are kept a week to a file. This is which one a day's in. */
 export const fileOf = (date: string) => Math.floor(Date.parse(date) / 604_800_000);
@@ -84,8 +87,19 @@ export function soldAndFilled(mw: number[], price: number[]) {
   return { sold: side((n) => n), filled: side((n) => -n) };
 }
 
+/**
+ * £ for what it planned, at the market price. By the time it's told to generate less it's already sold that
+ * power, and it keeps the money. What it's asked for on top, it hadn't sold. A store pays for what it planned to fill up with.
+ */
+export const soldFor = (shift: Shift | undefined, price: number[]) =>
+  sum(
+    price.map(
+      (p, i) => ((shift?.mw?.[i] ?? 0) / 2 + (shift?.down?.[i] ?? 0) - (shift?.up?.[i] ?? 0)) * p,
+    ),
+  );
+
 /** A station's day added up. */
-export function dayTotals(shift: Shift | undefined, day: Priced): Totals {
+export function dayTotals(shift: Shift | undefined, day: Priced): Totals & { sold: number } {
   const { sold, filled } = soldAndFilled(shift?.mw ?? [], day.price);
   return {
     gwh: sold.mwh / 1000,
@@ -96,6 +110,49 @@ export function dayTotals(shift: Shift | undefined, day: Priced): Totals {
     downPaid: shift?.paid?.[0] ?? 0,
     up: sum(shift?.up) / 1000,
     upPaid: shift?.paid?.[1] ?? 0,
+    sold: soldFor(shift, day.price),
+  };
+}
+
+/** Which colour a station is on the charts. */
+const madeFrom = (kind: StationKind): Made =>
+  kind === "biomass" || kind === "hydro" ? "other" : kind;
+
+/** GW that everybody was told to change by, by the half hour: more, and less. */
+export function changedIn(
+  all: Record<string, Shift>,
+  stations: readonly { id: number; kind: StationKind }[],
+  halves: number,
+): Flows {
+  const none = () =>
+    Object.fromEntries(MADE.map((m) => [m, new Array<number>(halves).fill(0)])) as Flows["from"];
+  const out = { from: none(), to: none() };
+  for (const s of stations) {
+    const shift = all[s.id] as Shift | undefined;
+    const made = madeFrom(s.kind);
+    for (const [i, mwh] of (shift?.up ?? []).entries()) out.from[made][i] += mwh / 500;
+    for (const [i, mwh] of (shift?.down ?? []).entries()) out.to[made][i] += mwh / 500;
+  }
+  return out;
+}
+
+/** What it took to keep everything balanced: GWh, and £m. */
+export function gridFrom(
+  all: Record<string, Shift>,
+  stations: readonly { id: number; kind: StationKind }[],
+): Day["grid"] {
+  const of = (kind: StationKind | null, n: (s: Shift) => number, per: number) =>
+    Number(
+      (
+        sum(stations.flatMap((s) => (kind && s.kind !== kind ? [] : n(all[s.id] ?? {})))) / per
+      ).toFixed(2),
+    );
+  return {
+    windOff: of("wind", (s) => sum(s.down), 1000),
+    windPaid: of("wind", (s) => s.paid?.[0] ?? 0, 1e6),
+    gasOn: of("gas", (s) => sum(s.up), 1000),
+    gasPaid: of("gas", (s) => s.paid?.[1] ?? 0, 1e6),
+    total: of(null, (s) => sum(s.paid), 1e6),
   };
 }
 

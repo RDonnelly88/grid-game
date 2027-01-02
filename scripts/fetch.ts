@@ -16,7 +16,7 @@
 import postgres from "postgres";
 
 import type { Fetched } from "@/lib/day";
-import { fetchDay, fetchUnits, inStations, unitFuels, type Unit } from "@/lib/elexon";
+import { fetchDay, fetchUnits, inStations, unitListings, type Unit } from "@/lib/elexon";
 import { soldAndFilled, type Listed } from "@/lib/station";
 
 const FIRST = "2025-12-30";
@@ -25,8 +25,8 @@ const METERED = 8;
 const CORRECTED = 30;
 /** When what's made of Elexon's figures last changed. A day that was fetched before then is fetched again */
 const READ_SINCE = "2027-01-02T10:30:00Z";
-/** As many days as are gone back over in one run, so it's never long */
-const AT_ONCE = 120;
+/** As many days as are gone back over in one run. It's the whole year, so one day's never read differently from the next */
+const AT_ONCE = 400;
 
 const url = process.env.LOADER_DATABASE_URL;
 if (!url) {
@@ -107,7 +107,7 @@ async function each<T extends { date: string }>(
 const today = sql`(now() at time zone 'Europe/London')::date`;
 
 try {
-  const fuels = await unitFuels();
+  const { fuels, allowed } = await unitListings();
   const due = await sql<{ date: string; age: number }[]>`
     select d::date::text as date, ${today} - d::date as age from generate_series(${FIRST}::date, ${today} - 1, interval '1 day') d
     where not exists (select from gridgame.days x where x.date = d::date) order by d`;
@@ -141,6 +141,7 @@ try {
           date,
           stations.flatMap((s) => s.units),
           metered,
+          allowed,
         ),
         stations,
       );

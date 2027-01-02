@@ -28,6 +28,7 @@ import {
   type Station,
   type StationDay,
 } from "@/lib/station";
+import { yearFileOf, yearOf } from "@/lib/year";
 
 import { madeUp } from "./made-up";
 
@@ -196,16 +197,38 @@ function hash(files: Files) {
   return all.digest("hex");
 }
 
+/** Worked out from the rest, so it isn't part of what the lock names */
+const YEAR = "year/";
+/** Each station's year and the country's, from the days. */
+function addYear(files: Files) {
+  const read = (name: string): unknown => JSON.parse(files.get(name)!);
+  const maps = [...files.keys()].filter((f) => f.startsWith("map/"));
+  const { each, whole } = yearOf(
+    read("days.json") as Day[],
+    maps.flatMap((f) => read(f) as StationDay[]),
+    read("units.json") as Listed[],
+  );
+  rmSync(new URL(YEAR, folder), { recursive: true, force: true });
+  mkdirSync(new URL(YEAR, folder), { recursive: true });
+  const put = (name: string | number, what: unknown) =>
+    writeFileSync(new URL(`${YEAR}${name}.json`, folder), JSON.stringify(what));
+  put("all", whole);
+  for (const [file, all] of Map.groupBy(each, ([id]) => yearFileOf(id))) {
+    put(file, Object.fromEntries(all));
+  }
+}
+
 function save(files: Files) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(new URL("map/", folder), { recursive: true });
   for (const [name, text] of files) writeFileSync(new URL(name, folder), text);
+  addYear(files);
 }
 
 const here = (): Files =>
   new Map(
     (readdirSync(folder, { recursive: true }) as string[])
-      .filter((f) => f.endsWith(".json"))
+      .filter((f) => f.endsWith(".json") && !f.startsWith(YEAR))
       .map((f) => [f, readFileSync(new URL(f, folder), "utf8")]),
   );
 
@@ -246,6 +269,7 @@ if (process.env.DAYS === "made-up") {
 } else if (!existsSync(new URL("days.json", folder))) {
   fail("The days aren't here. Set DATABASE_URL, the site's read-only login, and run npm run days.");
 } else if (hash(here()) === lockedHash) {
+  addYear(here());
   console.log("The days match the lock.");
 } else {
   fail(

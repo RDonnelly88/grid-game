@@ -3,15 +3,15 @@
 import { motion } from "motion/react";
 import { Fragment, useId, useState } from "react";
 
-import { Frame, alongDay, colour } from "@/components/charts";
+import { Frame, alongDay, colour } from "@/components/frame";
 import { Rich } from "@/components/rich";
-import { clock } from "@/lib/day";
+import { Slider } from "@/components/ui";
+import { monthName, clock } from "@/lib/day";
 import { SETTLE } from "@/lib/motion";
 import { num, pounds } from "@/lib/units";
 import { shapeOf, type Duck } from "@/lib/why";
 
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
-const nameOf = ({ month }: Duck) => MONTH.format(new Date(`${month}-01T00:00Z`));
+const nameOf = ({ month }: Duck) => monthName(month);
 const cheapest = (price: number[]) => price.indexOf(Math.min(...price.slice(16, 36)));
 const dearest = (price: number[]) => price.indexOf(Math.max(...price.slice(30)));
 
@@ -25,7 +25,7 @@ function says(duck: Duck) {
   const name = nameOf(duck);
   return sun < DUCKLING
     ? `There’s not much of a duck in **${name}**. At ${clock(belly)} the sun covered ${num(sun, 1)} GW of the ${num(duck.used[belly])} GW being used.`
-    : `In **${name}** the sun covered **${num(sun)} GW** at ${clock(belly)}, and power got down to **${pounds(duck.price[low])}** at ${clock(low)}. By ${clock(head)} the rest had to find **${num(climb)} GW** more, and power got up to **${pounds(duck.price[high])}** at ${clock(high)}.`;
+    : `In **${name}** there was least left for everybody else at ${clock(belly)}, when the sun covered **${num(sun)} GW**. Power got down to **${pounds(duck.price[low])}** at ${clock(low)}. By ${clock(head)} the rest had to find **${num(climb)} GW** more, and power got up to **${pounds(duck.price[high])}** at ${clock(high)}.`;
 }
 
 /** The sun's share of an average day, month by month: a belly at lunchtime, and a neck at teatime. */
@@ -54,15 +54,14 @@ export function DuckCurve({ all }: { all: Duck[] }) {
             {nameOf(duck)}
           </output>
         </p>
-        <input
+        <Slider
           id={slider}
-          type="range"
           min={0}
           max={all.length - 1}
           value={month}
           aria-valuetext={nameOf(duck)}
           onChange={(e) => setMonth(Number(e.target.value))}
-          className="h-11 w-full accent-chart"
+          className="w-full"
         />
       </div>
       <p aria-live="polite" className="min-h-[6rem] sm:min-h-[3.25rem]">
@@ -171,7 +170,7 @@ export function DuckCurve({ all }: { all: Duck[] }) {
         <Frame
           height={130}
           low={Math.min(0, ...duck.price)}
-          top={Math.max(...duck.price) * 1.12}
+          top={Math.max(...duck.price)}
           lines={3}
           along={along}
           filled={duck.price.length}

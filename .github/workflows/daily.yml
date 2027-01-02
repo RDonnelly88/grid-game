@@ -23,7 +23,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40 # A whole year read again takes a good while
     permissions:
       contents: write
     outputs:

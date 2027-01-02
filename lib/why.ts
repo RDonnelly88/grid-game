@@ -1,4 +1,4 @@
-import { MADE, flowsIn, mean, share, type Day, type Made } from "./day";
+import { MADE, flowsIn, mean, gwh, type Day, type Made } from "./day";
 
 /* Why the price is what it is, going by every half hour of the year. */
 
@@ -85,9 +85,24 @@ export function duration(days: Day[], what: Made): Duration {
   });
 }
 
+/** The same year in as many slices, in the order it went: what each averaged, which is about a week's worth. */
+export function throughYear(days: Day[], what: Made): Duration {
+  const all = days.flatMap((d) => {
+    const from = flowsIn(d).from[what];
+    return d.price.map((price, i) => ({ gw: from[i], price }));
+  });
+  return Array.from({ length: SLICES }, (_, i) => {
+    const some = all.slice(
+      Math.floor((i * all.length) / SLICES),
+      Math.floor(((i + 1) * all.length) / SLICES),
+    );
+    return { gw: mean(some.map((s) => s.gw)), price: mean(some.map((s) => s.price)) };
+  });
+}
+
 /** The day wind did the most of the work, and the day it did the least. */
 export const windiestAndCalmest = (days: Day[]) => {
-  const sorted = days.toSorted((a, b) => share(b, "wind") - share(a, "wind"));
+  const sorted = days.toSorted((a, b) => gwh(b, "wind") - gwh(a, "wind"));
   return [sorted[0], sorted[sorted.length - 1]] as const;
 };
 
