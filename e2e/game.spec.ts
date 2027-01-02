@@ -1,6 +1,12 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { NAME } from "../lib/site";
+import type { Stations } from "../lib/station";
+
+const { all: stations } = JSON.parse(readFileSync("public/days/stations.json", "utf8")) as Stations;
+const farm = stations.find((s) => s.kind === "wind")!;
 
 const LIVE = {
   at: "2026-12-31T12:10:00.000Z",
@@ -40,7 +46,7 @@ test("plays a whole week, and remembers the score", async ({ page }) => {
 
 test("shows a past day on the map, station by station", async ({ page }) => {
   await page.getByRole("button", { name: "Pick a day" }).click();
-  await page.getByLabel("Find one").selectOption({ label: "Seagreen" });
+  await page.getByLabel("Find one").selectOption({ label: farm.name });
   await expect(page.getByText(/^Over the year it generated [\d,]+ GWh/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Generated", exact: true })).toBeVisible();
 });

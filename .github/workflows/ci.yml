@@ -18,6 +18,10 @@ concurrency:
 permissions:
   contents: read
 
+# Dependabot isn't given the database login, so its pull requests are checked on days that are made up
+env:
+  DAYS: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'made-up' || 'real' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
