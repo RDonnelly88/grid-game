@@ -13,9 +13,10 @@ import { Lately } from "@/components/lately";
 import { Outcome } from "@/components/outcome";
 import { Rich } from "@/components/rich";
 import { Levels, Scene } from "@/components/scene";
-import { Go, Verdict } from "@/components/ui";
+import { Go, Verdict, WORDS } from "@/components/ui";
 import { useStored } from "@/hooks/use-stored";
 import { readChallenge, stillHere } from "@/lib/challenge";
+import { cn } from "@/lib/cn";
 import {
   average,
   averageOver,
@@ -111,21 +112,21 @@ function Pick({ onPick, best }: { onPick: (k: Kind) => void; best: number | null
     <section className="flex flex-col gap-4">
       <div>
         <h1 className="display text-4xl sm:text-5xl">Play a past week</h1>
-        <p className="mt-2 text-lg">
+        <p className="mt-2 text-[17px]">
           Guess seven days in a row, with a score after each one. They’re all real days from the
           past year.
         </p>
       </div>
       <How />
       <div>
-        <h2 className="display text-xl">Pick a week</h2>
+        <h2 className="display text-2xl">Pick a week</h2>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {(Object.keys(KINDS) as Kind[]).map((k) => (
             <button
               key={k}
               type="button"
               onClick={() => onPick(k)}
-              className="rounded-xl border-2 border-edge px-4 py-3 text-left hover:bg-soft"
+              className="rounded-xl border border-edge px-4 py-3 text-left hover:bg-soft"
             >
               <span className="display block text-lg">{KINDS[k].name}</span>
               <span className="block text-[15px] text-muted">{KINDS[k].says}</span>
@@ -168,8 +169,8 @@ function End({
   return (
     <section aria-label="Your week’s results" className="flex flex-col gap-4">
       <div>
-        <h1 className="display text-4xl">{e.title}</h1>
-        <p className="mt-1 text-lg">{e.says}</p>
+        <h1 className="display text-4xl sm:text-5xl">{e.title}</h1>
+        <p className="mt-2 text-[17px]">{e.says}</p>
       </div>
       <p className="display text-5xl tabular-nums">
         <Counter value={total} from={fresh ? 0 : total} />{" "}
@@ -300,7 +301,7 @@ function Playing({
             <button
               type="button"
               onClick={() => document.querySelector("#call")?.scrollIntoView()}
-              className="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3"
+              className={cn(WORDS, "flex items-center gap-1")}
             >
               Your guess
               <ArrowDown className="size-4" aria-hidden />
@@ -334,9 +335,9 @@ function Playing({
           {over ? (
             <h2 className="display text-3xl">{headline(day, usual)}</h2>
           ) : (
-            <h1 className="display text-4xl text-balance">{headline(day, usual)}</h1>
+            <h1 className="display text-4xl text-balance sm:text-5xl">{headline(day, usual)}</h1>
           )}
-          <p className="mt-1.5 text-[17px]">{standfirst([day])}</p>
+          <p className="mt-2 text-[17px]">{standfirst([day])}</p>
         </header>
         {last && (
           <Outcome
@@ -354,7 +355,7 @@ function Playing({
           <Link
             href="/map"
             onClick={() => look({ span: "day", date: day.date })}
-            className="font-semibold underline underline-offset-2"
+            className="font-semibold underline underline-offset-3"
           >
             the map
           </Link>
@@ -399,7 +400,7 @@ export function Week() {
   if (!days) {
     return (
       <main className="mx-auto max-w-[720px] px-4 py-16 text-center">
-        <h1 className="display text-5xl">Play a past week</h1>
+        <h1 className="display text-4xl sm:text-5xl">Play a past week</h1>
         <p role="status" className="mt-3">
           {isError ? "The days didn’t load." : "Loading the past year…"}
         </p>

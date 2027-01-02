@@ -5,7 +5,7 @@ import { Fragment, useId, useState } from "react";
 
 import { Frame, colour } from "@/components/frame";
 import { Rich } from "@/components/rich";
-import { Pick } from "@/components/ui";
+import { OPTION, Pick } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { shortMonth, MADE_NAMES, averageOver, mean, type Day } from "@/lib/day";
 import { SETTLE } from "@/lib/motion";
@@ -97,7 +97,8 @@ export function DurationCurves({ days }: { days: Day[] }) {
             aria-pressed={k === what}
             onClick={() => setWhat(k)}
             className={cn(
-              "flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-[15px] font-semibold sm:px-3",
+              OPTION,
+              "flex items-center gap-2",
               k === what ? "border-text bg-soft" : "border-edge hover:bg-soft",
             )}
           >
@@ -231,18 +232,18 @@ export function DurationCurves({ days }: { days: Day[] }) {
             );
           }}
         </Frame>
-        <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+        <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
           <span>Price compared with the average:</span>
           {STEPS.map((s) => (
             <span key={s.name} className="flex items-center gap-1.5">
-              <span aria-hidden className="size-3 rounded-[3px]" style={{ background: s.ink }} />
+              <span aria-hidden className="size-3.5 rounded-[4px]" style={{ background: s.ink }} />
               {s.name}
             </span>
           ))}
         </p>
       </figure>
       <figure>
-        <figcaption className="mb-1 font-bold">Price at the time, £ a MWh</figcaption>
+        <figcaption className="mb-1 text-[15px] font-bold">Price at the time, £ a MWh</figcaption>
         <Frame
           {...shared}
           height={130}

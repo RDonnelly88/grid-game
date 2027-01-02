@@ -243,7 +243,7 @@ export function Levels({ day, at, className }: Shown) {
         const { n, unit } = amount(day, who, at);
         return (
           <li key={who} className="min-w-0">
-            <span className="display block text-[19px] tabular-nums sm:text-2xl">
+            <span className="display block text-lg tabular-nums sm:text-2xl">
               {num(Math.abs(n), unit === "GW" ? 1 : 0)}
             </span>
             <span className="sr-only">{unit}</span>

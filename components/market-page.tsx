@@ -60,7 +60,7 @@ const Timeline = () => (
         </span>
         <div>
           <p className="text-sm font-semibold text-muted">{s.when}</p>
-          <h3 className="text-lg leading-tight font-bold">{s.title}</h3>
+          <h3 className="display text-xl">{s.title}</h3>
           <p className="mt-1">{s.what}</p>
         </div>
       </li>
@@ -134,7 +134,7 @@ function Market({ days }: { days: Day[] }) {
         <p>
           A CfD only pays for power that’s generated, and that affects what a wind farm charges to
           turn down.{" "}
-          <Link href="/why/balancing" className="font-semibold underline underline-offset-2">
+          <Link href="/why/balancing" className="font-semibold underline underline-offset-3">
             See how
           </Link>
         </p>

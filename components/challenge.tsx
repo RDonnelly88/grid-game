@@ -49,8 +49,8 @@ export function Offer({
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h1 className="display text-5xl">{challenge.beat} to beat</h1>
-        <p className="mt-2 text-lg">
+        <h1 className="display text-4xl sm:text-5xl">{challenge.beat} to beat</h1>
+        <p className="mt-2 text-[17px]">
           Someone scored that out of {MOST} on the {weekFrom(challenge.from)}. You’ll get the same
           seven days.
         </p>

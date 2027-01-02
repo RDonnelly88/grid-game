@@ -114,7 +114,7 @@ export function MeritOrder({ merit: { steps, demand, free, windy } }: { merit: M
         <Rich>{at === null ? says : spot(at)}</Rich>
       </p>
       <figure>
-        <figcaption className="mb-1 font-bold">Indicative price, £ a MWh</figcaption>
+        <figcaption className="mb-1 text-[15px] font-bold">Indicative price, £ a MWh</figcaption>
         <Frame
           height={270}
           low={0}
@@ -241,7 +241,7 @@ function Lined({
         transition={SETTLE}
         y={floor - SLIVER - 7}
         textAnchor="middle"
-        className="fill-text text-[13px] font-semibold"
+        className="fill-text text-[14px] font-bold"
       >
         No fuel to buy
       </motion.text>
@@ -252,7 +252,7 @@ function Lined({
           transition={SETTLE}
           y={floor - 12}
           textAnchor="middle"
-          className="fill-white text-[13px] font-semibold"
+          className="fill-white text-[14px] font-bold"
         >
           Gas
         </motion.text>
@@ -284,7 +284,7 @@ function Lined({
       </motion.text>
       <motion.g initial={false} animate={line} transition={SETTLE}>
         <circle r="6" className="fill-text stroke-card" strokeWidth="2" />
-        <text x="-9" y="-9" textAnchor="end" className="display fill-text text-[22px]">
+        <text x="-9" y="-9" textAnchor="end" className="display fill-text text-2xl">
           About {pounds(price)}
         </text>
       </motion.g>

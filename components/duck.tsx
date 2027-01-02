@@ -166,7 +166,7 @@ export function DuckCurve({ all }: { all: Duck[] }) {
         </Frame>
       </figure>
       <figure>
-        <figcaption className="mb-1 font-bold">Price, £ a MWh</figcaption>
+        <figcaption className="mb-1 text-[15px] font-bold">Price, £ a MWh</figcaption>
         <Frame
           height={130}
           low={Math.min(0, ...duck.price)}

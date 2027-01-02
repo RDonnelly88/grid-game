@@ -84,7 +84,7 @@ function BigDay({ day }: { day: Day }) {
         <Link
           href="/map"
           onClick={() => look({ span: "day", date: day.date, show: "moved" })}
-          className="font-semibold underline underline-offset-2"
+          className="font-semibold underline underline-offset-3"
         >
           See it on the map
         </Link>

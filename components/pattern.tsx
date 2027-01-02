@@ -115,14 +115,14 @@ export function StopsChart({
             {pounds(n)}
           </text>
         ))}
-        <text x="0" y="13" className="fill-text text-[13px] font-semibold">
+        <text x="0" y="13" className="fill-text text-[14px] font-bold">
           ↑ Paid to turn down, £ a MWh
         </text>
         <text
           x={width - RIGHT}
           y={height - 4}
           textAnchor="end"
-          className="fill-text text-[13px] font-semibold"
+          className="fill-text text-[14px] font-bold"
         >
           Market price, £ a MWh →
         </text>
@@ -271,7 +271,7 @@ export function Paid({
           <Rich>{said.fits}</Rich>
           {said.guess &&
             " This is our guess from the prices, as we haven’t seen its contract."}{" "}
-          <Link href="/why/balancing" className="font-semibold underline underline-offset-2">
+          <Link href="/why/balancing" className="font-semibold underline underline-offset-3">
             More on why prices differ
           </Link>
         </p>

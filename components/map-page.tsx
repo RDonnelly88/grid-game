@@ -89,7 +89,7 @@ function OneDay({
         <Link
           href="/charts"
           onClick={() => look({ span: "day", date: day.date })}
-          className="underline underline-offset-2"
+          className="font-semibold underline underline-offset-3"
         >
           See the day’s charts
         </Link>

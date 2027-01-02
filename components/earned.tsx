@@ -4,6 +4,7 @@ import { useState, type PointerEvent } from "react";
 
 import type { Charted } from "@/components/charts";
 import { colour, useWidth } from "@/components/frame";
+import { FOLD } from "@/components/ui";
 import {
   shortMonth,
   MADE_NAMES,
@@ -229,7 +230,7 @@ export function Earned({
         </p>
       </div>
       <figure>
-        <figcaption className="font-bold">
+        <figcaption className="mb-1 text-[15px] font-bold">
           GWA for each day of the year, as a share of that day’s average price
         </figcaption>
         <Dots days={days} ring={ring} />
@@ -240,9 +241,7 @@ export function Earned({
         </p>
       </figure>
       <details>
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold underline underline-offset-3">
-          Month by month, £ a MWh
-        </summary>
+        <summary className={FOLD}>Month by month, £ a MWh</summary>
         <div
           className="scrolls overflow-x-auto"
           // Somewhere that scrolls has to be reachable by keyboard
@@ -253,7 +252,8 @@ export function Earned({
         >
           <table className="w-full text-right text-[15px] tabular-nums [&_td]:px-0.5 [&_td]:py-1.5 [&_th]:px-0.5 [&_th]:py-1.5">
             <thead>
-              <tr className="border-b border-edge text-[13px]">
+              {/* Any bigger and the last column's off the side of a phone */}
+              <tr className="border-b border-edge text-[13px] sm:text-sm">
                 <th scope="col" className="sticky left-0 bg-card text-left">
                   Month
                 </th>

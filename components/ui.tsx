@@ -24,6 +24,17 @@ export function Go({ className, ...props }: ComponentProps<"button">) {
   );
 }
 
+/** What everything with a line round it shares, so they match when they're side by side. */
+const OUTLINED = "min-h-11 rounded-xl border text-[15px] font-semibold";
+/** One of a few to choose from. Packed in tighter, as a row of them has to fit on a phone. */
+export const OPTION = cn(OUTLINED, "px-2.5 sm:px-3");
+/** Somewhere to put an answer. A phone zooms in on any with text under 16px. */
+export const FIELD = "min-h-11 min-w-0 rounded-xl border border-edge bg-card px-3 text-base";
+/** A button that's only words. */
+export const WORDS = "min-h-11 text-[15px] font-semibold underline underline-offset-3";
+/** What's pressed to unfold something. */
+export const FOLD = "min-h-11 cursor-pointer py-2.5 text-[15px] font-semibold";
+
 /** The other thing to press. */
 export function Quiet({ className, ...props }: ComponentProps<"button">) {
   return (
@@ -31,7 +42,8 @@ export function Quiet({ className, ...props }: ComponentProps<"button">) {
       type="button"
       {...props}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-edge px-4 font-semibold hover:bg-soft disabled:opacity-50 disabled:hover:bg-transparent",
+        OUTLINED,
+        "inline-flex items-center justify-center gap-2 border-edge px-4 hover:bg-soft disabled:opacity-50 disabled:hover:bg-transparent",
         className,
       )}
     />
@@ -83,10 +95,7 @@ export function PageHead({ title, help }: { title: string; help: ReactNode }) {
 
 /** How something looks that stays pressed. */
 export const pressed = (on: boolean) =>
-  cn(
-    "min-h-11 rounded-lg border px-2.5 text-[15px] font-semibold sm:px-3",
-    on ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft",
-  );
+  cn(OPTION, on ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft");
 
 /** A number, picked by sliding along to it. */
 export function Slider({
