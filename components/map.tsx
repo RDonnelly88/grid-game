@@ -841,7 +841,7 @@ function Lists({
     <div className={cn("grid gap-4", LISTS[show].length > 1 && "sm:grid-cols-2")}>
       {LISTS[show].map(({ name, by, says }) => (
         <div key={name}>
-          <h4 className="font-bold">{name}</h4>
+          <h2 className="font-bold">{name}</h2>
           <ol className="mt-1">
             {seen
               .filter((s) => counts(s, show, day) && (show === "earned" || by(s) >= 0.05))

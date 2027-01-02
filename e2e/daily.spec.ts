@@ -76,3 +76,32 @@ test("gets the days on another try", async ({ page }) => {
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeVisible();
 });
+
+test.describe("in the dark", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("has a button that can be read as soon as it can be pressed", async ({ page }) => {
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route("**/forecast/*", async (r) => {
+      await arrived;
+      await r.fallback();
+    });
+    await page.goto("/");
+    const button = page.getByRole("button", { name: "Lock it in" });
+    await expect(button).toBeDisabled();
+    const first = button.evaluate(
+      (b: HTMLButtonElement) =>
+        new Promise<string>((done) => {
+          const look = () =>
+            b.disabled ? requestAnimationFrame(look) : done(getComputedStyle(b).backgroundColor);
+          look();
+        }),
+    );
+    arrive();
+    // The colour it starts off is the one it stays
+    await expect(button).toHaveCSS("background-color", await first);
+    await page.waitForLoadState("networkidle");
+    await expect(button).toHaveCSS("background-color", await first);
+  });
+});

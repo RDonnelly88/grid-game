@@ -31,6 +31,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       }) => {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+        // Most of a page comes after its heading, once what it's made from has been fetched
+        await page.waitForLoadState("networkidle");
         const { violations } = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
           .analyze();

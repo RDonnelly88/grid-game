@@ -4,8 +4,9 @@ import { cn } from "@/lib/cn";
 
 export const MAIN = "mx-auto w-full max-w-[760px] px-4 pt-6 pb-14";
 export const WIDE = "mx-auto w-full max-w-[1080px] px-4 pt-6 pb-14";
+// Its colours change at once, as halfway between the two you can't read what it says
 export const GO =
-  "display inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun px-5 text-lg text-ink shadow-[0_3px_0_#b98a00] transition hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#b98a00]";
+  "display inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun px-5 text-lg text-ink shadow-[0_3px_0_#b98a00] transition-[filter,translate,box-shadow] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#b98a00]";
 
 /** The thing to press. */
 export function Go({ className, ...props }: ComponentProps<"button">) {
