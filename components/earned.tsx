@@ -19,7 +19,7 @@ import {
 import { hash } from "@/lib/random";
 import { num, pounds } from "@/lib/units";
 
-const PAID = ["wind", "solar", "nuclear", "gas"] as const;
+const PAID = ["wind", "solar", "nuclear", "biomass", "gas"] as const;
 type Paid = (typeof PAID)[number];
 /** These buy it before they sell it */
 const TRADED = ["pumped", "battery"] as const;
@@ -243,37 +243,46 @@ export function Earned({
         <summary className="min-h-11 cursor-pointer py-2 font-semibold underline underline-offset-3">
           Month by month, £ a MWh
         </summary>
-        <table className="w-full text-right text-[15px] tabular-nums [&_td]:py-1.5 [&_th]:py-1.5">
-          <thead>
-            <tr className="border-b border-edge text-sm">
-              <th scope="col" className="text-left">
-                Month
-              </th>
-              <th scope="col">Average</th>
-              {PAID.map((m) => (
-                <th key={m} scope="col">
-                  {MADE_NAMES[m]}
+        <div
+          className="scrolls overflow-x-auto"
+          // Somewhere that scrolls has to be reachable by keyboard
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          role="region"
+          aria-label="Month by month"
+        >
+          <table className="w-full text-right text-[15px] tabular-nums [&_td]:px-0.5 [&_td]:py-1.5 [&_th]:px-0.5 [&_th]:py-1.5">
+            <thead>
+              <tr className="border-b border-edge text-[13px]">
+                <th scope="col" className="sticky left-0 bg-card text-left">
+                  Month
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {months.map(({ month, avg, got }) => (
-              <tr key={month} className="border-b border-edge">
-                <th scope="row" className="text-left font-normal">
-                  {shortMonth(month)}
-                </th>
-                <td>{num(avg)}</td>
-                {got.map((is, i) => (
-                  <td key={PAID[i]}>
-                    <span className="block font-semibold">{num(is)}</span>
-                    <span className="block text-[13px] text-muted">{num((is / avg) * 100)}%</span>
-                  </td>
+                <th scope="col">Average</th>
+                {PAID.map((m) => (
+                  <th key={m} scope="col">
+                    {MADE_NAMES[m]}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {months.map(({ month, avg, got }) => (
+                <tr key={month} className="border-b border-edge">
+                  <th scope="row" className="sticky left-0 bg-card text-left font-normal">
+                    {shortMonth(month)}
+                  </th>
+                  <td>{num(avg)}</td>
+                  {got.map((is, i) => (
+                    <td key={PAID[i]}>
+                      <span className="block font-semibold">{num(is)}</span>
+                      <span className="block text-[13px] text-muted">{num((is / avg) * 100)}%</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </section>
   );

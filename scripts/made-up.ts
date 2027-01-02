@@ -119,7 +119,8 @@ function generated(kind: StationKind, day: Fetched, size: number) {
   if (kind === "wind") return part(day.made.wind, 0.85);
   if (kind === "gas" || kind === "nuclear") return part(day.made[kind], 0.95);
   if (kind === "solar") return part(day.made.solar, 0.1);
-  if (kind === "biomass" || kind === "hydro") return part(day.made.other, 0.4);
+  if (kind === "biomass") return part(day.made.other, 0.7);
+  if (kind === "hydro") return part(day.made.other, 0.2);
   return day.price.map((_, i) => {
     if (i < 8) return Math.round(-45 * size);
     return i > 33 && i < 40 ? Math.round(50 * size) : 0;

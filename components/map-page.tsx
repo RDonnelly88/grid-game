@@ -62,7 +62,7 @@ function Now({ days, looking, show }: { days: Day[]; looking: Looking; show: Sho
       failed={isError && "Can’t reach Elexon. You can still look at past days."}
       onAgain={() => void refetch()}
     >
-      Loading every power station…
+      Loading the map…
     </Waiting>
   );
 }
@@ -127,7 +127,7 @@ export function MapPage() {
     <main className={WIDE}>
       <PageHead
         title="Map"
-        help="Britain’s large power stations: what each one generated, what it earned and when it was turned up or down. Tap a circle for details."
+        help="Britain’s wind farms, power plants and big batteries: what each one generated, what it earned and when it was turned up or down. Tap a circle for details."
       />
       <WithDays>{(days) => <Stations days={days} />}</WithDays>
     </main>

@@ -128,7 +128,7 @@ export const Sources = ({ all }: { all: { href: string; name: string; what: stri
   <Card>
     <h2 className="display text-xl">Sources</h2>
     <p className="mt-1 text-[15px]">
-      The charts use a year of data from Elexon. Everything else comes from:
+      The charts use a year of data from Elexon. Other facts and figures come from:
     </p>
     <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px]">
       {all.map(({ href, name, what }) => (
@@ -148,13 +148,8 @@ export const Sources = ({ all }: { all: { href: string; name: string; what: stri
   </Card>
 );
 
-/** Steve Sommerville's guide, which a lot of what's explained goes by */
 export const BANDS = {
   href: "https://www.gov.uk/government/news/written-ministerial-statement-on-the-renewables-obligation-banding-review",
   name: "The government’s review of certificates",
   what: "for how many certificates a wind farm gets",
-};
-export const GUIDE = {
-  href: "https://stevesommerville.com/",
-  name: "Steve Sommerville’s “How the GB electricity system works”",
 };

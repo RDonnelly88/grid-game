@@ -1,4 +1,4 @@
-import { MADE, type Day, type Flows, type Made, type Stores } from "./day";
+import { MADE, type Day, type Flows, type FromSites, type Made, type Stores } from "./day";
 
 /** What a station runs on. */
 export const KIND_NAMES = {
@@ -12,6 +12,17 @@ export const KIND_NAMES = {
   battery: "Battery",
 } as const;
 export type StationKind = keyof typeof KIND_NAMES;
+/** What to call one of them. */
+export const SITE_NAMES: Record<StationKind, string> = {
+  wind: "Wind farm",
+  solar: "Solar site",
+  nuclear: "Nuclear plant",
+  gas: "Gas plant",
+  biomass: "Biomass plant",
+  hydro: "Hydro plant",
+  pumped: "Pumped hydro",
+  battery: "Battery",
+};
 
 /** Ones that have to be filled up before there's anything to get out of them. */
 export const isStore = (kind: StationKind): kind is "battery" | "pumped" =>
@@ -115,8 +126,7 @@ export function dayTotals(shift: Shift | undefined, day: Priced): Totals & { sol
 }
 
 /** Which colour a station is on the charts. */
-const madeFrom = (kind: StationKind): Made =>
-  kind === "biomass" || kind === "hydro" ? "other" : kind;
+const madeFrom = (kind: StationKind): Made => (kind === "hydro" ? "other" : kind);
 
 /** GW that everybody was told to change by, by the half hour: more, and less. */
 export function changedIn(
@@ -156,12 +166,15 @@ export function gridFrom(
   };
 }
 
-/** GW from all the batteries and all the pumped hydro, by the half hour: what they gave, and that less what they took. */
-export function storesIn(
+/**
+ * GW from all the biomass, by the half hour, and from all the batteries and all the pumped hydro: what they
+ * gave, and that less what they took.
+ */
+export function fromSites(
   all: Record<string, Shift>,
   stations: readonly { id: number; kind: StationKind }[],
   halves: number,
-) {
+): FromSites {
   const of = (kind: StationKind, way: (mw: number) => number) => {
     const out = new Array<number>(halves).fill(0);
     for (const s of stations) {
@@ -174,5 +187,6 @@ export function storesIn(
     pumped: of("pumped", way),
     battery: of("battery", way),
   });
-  return { net: both((mw) => mw), gave: both((mw) => Math.max(0, mw)) };
+  const given = (mw: number) => Math.max(0, mw);
+  return { net: both((mw) => mw), gave: both(given), biomass: of("biomass", given) };
 }

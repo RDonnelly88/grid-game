@@ -13,13 +13,14 @@ import { STEPS, stepOf } from "@/lib/steps";
 import { num, pounds } from "@/lib/units";
 import { SLICES, duration, throughYear, type Duration } from "@/lib/why";
 
-const KINDS = ["wind", "solar", "nuclear", "gas", "abroad", "battery"] as const;
+const KINDS = ["wind", "solar", "nuclear", "biomass", "gas", "abroad", "battery"] as const;
 type Kind = (typeof KINDS)[number];
 /** What's behind the shape of each, and its price. */
 const BEHIND: Record<Kind, string> = {
   wind: "Power is cheapest when there’s the most wind.",
   solar: "The flat section at the end is night-time.",
   nuclear: "Nuclear runs whatever the price, so any pattern comes from when reactors were offline.",
+  biomass: "Biomass runs hardest when prices are high, and cuts back when they’re low.",
   gas: "Gas runs hardest when there’s little wind or solar, and prices are high then.",
   abroad:
     "Power is imported when it costs less abroad, so it depends on prices there as well as here.",

@@ -16,7 +16,7 @@ import {
   forecastGwh,
   gwh,
   weekday,
-  withStores,
+  takenOut,
   type Day,
   type Made,
 } from "@/lib/day";
@@ -26,7 +26,7 @@ import {
   dayTotals,
   fileOf,
   isStore,
-  storesIn,
+  fromSites,
   type StationDay,
   type Stations,
 } from "@/lib/station";
@@ -122,7 +122,7 @@ describe("the days", () => {
 
   it("never have a generator running backwards, and only what goes both ways does", () => {
     for (const d of days) {
-      for (const m of ["wind", "solar", "nuclear", "gas", "other"] as const) {
+      for (const m of ["wind", "solar", "nuclear", "biomass", "gas", "other"] as const) {
         expect(Math.min(...d.made[m]), `${m} on ${d.date}`).toBeGreaterThanOrEqual(0);
       }
     }
@@ -149,22 +149,23 @@ describe("the days", () => {
   });
 });
 
-describe("batteries and pumped hydro", () => {
+describe("biomass, batteries and pumped hydro", () => {
   it("come out of the rest, which has the pumping taken off it already but not the charging", () => {
     const other = { ...days[0].made, other: [5, 5, 5] };
     const net = { pumped: [1, -2, 0], battery: [0.5, 0, -1] };
     const gave = { pumped: [1, 0, 0], battery: [0.5, 0, 0.25] };
-    const { made } = withStores(other, { net, gave });
-    expect(made.other).toEqual([3.5, 7, 4.75]);
+    const { made } = takenOut(other, { net, gave, biomass: [3, 2, 4.9] });
+    expect(made.other).toEqual([0.5, 5, 0]);
     expect([made.pumped, made.battery]).toEqual([net.pumped, net.battery]);
+    expect(made.biomass).toEqual([3, 2, 4.9]);
   });
 
   it("are added up from the stations, and nothing else is", () => {
     const shifts = { 1: { mw: [500, -250] }, 2: { mw: [20, -30] }, 3: { mw: [900, 900] }, 4: {} };
-    const kinds = ["battery", "battery", "gas", "pumped", "battery"] as const;
-    const all = { ...shifts, 5: { mw: [-100, 40] } };
+    const kinds = ["battery", "battery", "gas", "pumped", "battery", "biomass", "biomass"] as const;
+    const all = { ...shifts, 5: { mw: [-100, 40] }, 6: { mw: [2000, 1500] }, 7: { mw: [380, -3] } };
     expect(
-      storesIn(
+      fromSites(
         all,
         kinds.map((kind, i) => ({ id: i + 1, kind })),
         2,
@@ -172,6 +173,7 @@ describe("batteries and pumped hydro", () => {
     ).toEqual({
       net: { pumped: [0, 0], battery: [0.42, -0.24] },
       gave: { pumped: [0, 0], battery: [0.52, 0.04] },
+      biomass: [2.38, 1.5],
     });
   });
 

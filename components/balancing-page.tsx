@@ -10,7 +10,7 @@ import { MonthsChart } from "@/components/months";
 import { StopsChart, patternSays } from "@/components/pattern";
 import { Rich } from "@/components/rich";
 import { Pick } from "@/components/ui";
-import { BANDS, Figures, GUIDE, Next, Part, Sources, WhyFrame } from "@/components/why-frame";
+import { BANDS, Figures, Next, Part, Sources, WhyFrame } from "@/components/why-frame";
 import { average, clock, dayName, type Day } from "@/lib/day";
 import { look } from "@/lib/looking";
 import { HOLDERS, contractOf, stops, type Pattern } from "@/lib/pattern";
@@ -223,8 +223,8 @@ function Balancing({ days }: { days: Day[] }) {
             <p>
               Supply has to match demand at every moment, and power lines can only carry so much.
               Every company’s plans are fixed an hour ahead. After that, the National Energy System
-              Operator (NESO) pays stations to generate more or less than they planned. This is the{" "}
-              <strong>balancing mechanism</strong>.
+              Operator (NESO) pays wind farms, power plants and batteries to generate more or less
+              than they planned. This is the <strong>balancing mechanism</strong>.
             </p>
             <p>
               On windy days Scotland often generates more than the lines to England can carry. NESO
@@ -236,12 +236,12 @@ function Balancing({ days }: { days: Day[] }) {
         <BigDay day={big} />
       </Part>
       <Part
-        title="Each station sets its own price"
+        title="Each site sets its own price"
         says={
           <p>
-            There is no single balancing price. Each station submits an <strong>offer</strong>, its
+            There is no single balancing price. Each site submits an <strong>offer</strong>, its
             price to generate more, and a <strong>bid</strong>, its price to generate less. If NESO
-            accepts one, that’s the price the station gets.
+            accepts one, that’s the price the site gets.
           </p>
         }
       >
@@ -304,13 +304,12 @@ function Balancing({ days }: { days: Day[] }) {
       </Part>
       <Next
         title="See it on the map"
-        says="Which stations were turned up or down, today or on any day of the past year."
+        says="Which sites were turned up or down, today or on any day of the past year."
         href="/map"
         go="Open the map"
       />
       <Sources
         all={[
-          { ...GUIDE, what: "for how balancing and the system price work" },
           {
             href: "https://www.neso.energy/news/balancing-act-part-2-outturn",
             name: "The National Energy System Operator",
@@ -337,7 +336,7 @@ function Balancing({ days }: { days: Day[] }) {
 export const BalancingPage = () => (
   <WhyFrame
     title="How the grid is balanced"
-    help="Which power stations get turned up or down, and what they’re paid."
+    help="Who gets turned up or down, and what they’re paid."
   >
     {(days) => <Balancing days={days} />}
   </WhyFrame>

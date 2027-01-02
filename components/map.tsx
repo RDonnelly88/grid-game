@@ -15,35 +15,24 @@ import { average, averageOver, clock, dayName, type Day } from "@/lib/day";
 import { SHOWS, look, type Show } from "@/lib/looking";
 import { useStationDay, useStations, useWholeYear } from "@/lib/queries";
 import { INK, WORTH_SAYING, fillingIn, pricedAt, seeAll, type Seen } from "@/lib/seen";
-import { KIND_NAMES, type Live, type Priced, type StationKind } from "@/lib/station";
+import { KIND_NAMES, SITE_NAMES, type Live, type Priced, type StationKind } from "@/lib/station";
 import { STEPS, stepOf } from "@/lib/steps";
 import { energy, money, num, pounds } from "@/lib/units";
 import { ALL, CLOSEST, SHAPE, closer, moved, showing, zoomOf, type View } from "@/lib/view";
 
 /* ---------- What's shown ---------- */
 
-/** Hydro and biomass share a colour, as they do on the charts */
-const GROUPS = {
-  wind: ["wind"],
-  solar: ["solar"],
-  nuclear: ["nuclear"],
-  gas: ["gas"],
-  battery: ["battery"],
-  pumped: ["pumped"],
-  rest: ["biomass", "hydro"],
-} as const satisfies Record<string, readonly StationKind[]>;
-type Group = keyof typeof GROUPS;
-const GROUP_NAMES: Record<Group, string> = {
-  wind: "Wind",
-  solar: "Solar",
-  nuclear: "Nuclear",
-  gas: "Gas",
-  battery: "Batteries",
-  pumped: "Pumped hydro",
-  rest: "Hydro, biomass",
-};
-const groupOf = (k: StationKind) =>
-  (Object.keys(GROUPS) as Group[]).find((g) => (GROUPS[g] as readonly StationKind[]).includes(k))!;
+/** The order their buttons go in */
+const KINDS = [
+  "wind",
+  "solar",
+  "nuclear",
+  "gas",
+  "biomass",
+  "hydro",
+  "pumped",
+  "battery",
+] as const satisfies readonly StationKind[];
 
 const LESS = "var(--map-low)";
 const MORE = "var(--map-high)";
@@ -373,27 +362,31 @@ function Drawing({
   );
 }
 
-function Key({ show, off, onOff }: { show: Show; off: Set<Group>; onOff: (g: Group) => void }) {
+function Key({
+  show,
+  off,
+  onOff,
+}: {
+  show: Show;
+  off: Set<StationKind>;
+  onOff: (k: StationKind) => void;
+}) {
   if (show === "made") {
     return (
       <div role="group" aria-label="What to show" className="flex flex-wrap gap-1.5">
-        {(Object.keys(GROUPS) as Group[]).map((g) => (
+        {KINDS.map((k) => (
           <button
-            key={g}
+            key={k}
             type="button"
-            aria-pressed={!off.has(g)}
-            onClick={() => onOff(g)}
+            aria-pressed={!off.has(k)}
+            onClick={() => onOff(k)}
             className={cn(
-              "flex min-h-11 items-center gap-2 rounded-lg border border-edge px-3 text-[15px] hover:bg-soft",
-              off.has(g) && "line-through opacity-50",
+              "flex min-h-11 items-center gap-2 rounded-lg border border-edge px-2.5 text-[15px] hover:bg-soft",
+              off.has(k) && "line-through opacity-50",
             )}
           >
-            <span
-              aria-hidden
-              className="size-3.5 rounded-full"
-              style={{ background: INK[GROUPS[g][0]] }}
-            />
-            {GROUP_NAMES[g]}
+            <span aria-hidden className="size-3.5 rounded-full" style={{ background: INK[k] }} />
+            {k === "battery" ? "Batteries" : KIND_NAMES[k]}
           </button>
         ))}
       </div>
@@ -518,12 +511,12 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
           role="region"
-          aria-label="Every station in numbers"
+          aria-label="Every site in numbers"
         >
           <table className="w-full text-sm tabular-nums">
             <thead className="sticky top-0 bg-card">
               <tr>
-                {["Station", ...COLUMNS].map((c, i) => (
+                {["Site", ...COLUMNS].map((c, i) => (
                   <th
                     key={c}
                     scope="col"
@@ -541,7 +534,7 @@ function Table({ seen, by }: { seen: Seen[]; by: (s: Seen) => number }) {
                   <tr key={s.id} className="border-t border-edge">
                     <th scope="row" className="px-2 py-1.5 text-left font-semibold">
                       {s.name}
-                      <span className="block font-normal text-muted">{KIND_NAMES[s.kind]}</span>
+                      <span className="block font-normal text-muted">{SITE_NAMES[s.kind]}</span>
                     </th>
                     {[
                       num(s.now.gwh, 1),
@@ -624,9 +617,9 @@ const explained = (show: Show, at: number | null, avg: number, over: string) => 
     return `Bigger circles ${at === null ? "generated" : "were generating"} more. ${at === null ? "" : "Hollow ones were charging."}`.trim();
   }
   if (show === "earned") {
-    return `GWA is the average market price ${over}, weighted by how much each station generated in each half hour. The plain average was ${pounds(avg)}.`;
+    return `GWA is the average market price ${over}, weighted by how much each site generated in each half hour. The plain average was ${pounds(avg)}.`;
   }
-  return "Stations that the National Energy System Operator (NESO) turned up or down, often because the power lines between them were full. Each station sets its own price. A minus means the station paid NESO.";
+  return "Sites that the National Energy System Operator (NESO) turned up or down, often because the power lines between them were full. Each one sets its own price. A minus means the site paid NESO.";
 };
 
 /** Every big power station, on the day or over the year, and what each was up to. */
@@ -650,7 +643,7 @@ export function StationMap({
   const { data: stations, isError: lost } = useStations();
   const { data: found, isError: missing } = useStationDay(day && !live ? day.date : null);
   const { data: whole } = useWholeYear();
-  const [off, setOff] = useState<Set<Group>>(new Set());
+  const [off, setOff] = useState<Set<StationKind>>(new Set());
   const { station: chosen } = useLookingAt();
   const setChosen = (station: number) => look({ station });
   const card = useRef<HTMLDivElement>(null);
@@ -663,7 +656,7 @@ export function StationMap({
         <p>
           {lost || !day
             ? "It didn’t load. Try refreshing the page."
-            : "Elexon has no station data for this day."}
+            : "Elexon has no data for individual sites on this day."}
         </p>
       </div>
     );
@@ -684,7 +677,7 @@ export function StationMap({
   const some = days.filter((d) => d.date <= stations.to);
   const avg = day ? average(day) : averageOver(some);
   const seen = seeAll(stations.all, day, all ?? null, at, some.length * 24, whole?.sold);
-  const shown = show === "made" ? seen.filter((s) => !off.has(groupOf(s.kind))) : seen;
+  const shown = show === "made" ? seen.filter((s) => !off.has(s.kind)) : seen;
   const lead = shown
     .filter((s) => counts(s, show, day !== null))
     .toSorted((a, b) => LISTS[show][0].by(b) - LISTS[show][0].by(a))[0];
@@ -779,7 +772,7 @@ export function StationMap({
             looking={looking}
             picked={picked?.id ?? null}
             onPick={setChosen}
-            label={`Map of ${shown.length} power stations${day ? ` on ${dayName(day.date)}` : " over the year"}. The lists say the same.`}
+            label={`Map of ${shown.length} sites${day ? ` on ${dayName(day.date)}` : " over the year"}. The lists say the same.`}
           />
           {picked && (
             <Found
@@ -794,7 +787,7 @@ export function StationMap({
           </p>
           {planned && (
             <p className="rounded-xl bg-soft px-4 py-3 text-[15px] max-lg:order-1">
-              <strong>These are estimates.</strong> They’re based on each station’s plans and any
+              <strong>These are estimates.</strong> They’re based on each site’s plans and any
               changes NESO asked for. Meter readings take about a week
               {live ? "" : ", and will replace these"}.
             </p>
@@ -803,7 +796,7 @@ export function StationMap({
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center gap-2">
             <label htmlFor={find} className="shrink-0 font-semibold">
-              Find a station{" "}
+              Find a site{" "}
             </label>
             <select
               id={find}
@@ -857,7 +850,7 @@ export function StationMap({
       </div>
       <Table seen={shown} by={LISTS[show][0].by} />
       <p className="text-sm text-muted">
-        The map shows stations that trade on the national market, so rooftop solar and most smaller
+        The map shows sites that trade on the national market, so rooftop solar and most smaller
         sites aren’t included. Income doesn’t include contracts or subsidies.
       </p>
     </div>

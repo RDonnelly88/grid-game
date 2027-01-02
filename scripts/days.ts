@@ -18,11 +18,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import postgres from "postgres";
 
 import { spot } from "@/lib/coast";
-import { withStores, type Day, type Fetched } from "@/lib/day";
+import { takenOut, type Day, type Fetched } from "@/lib/day";
 import {
   fileOf,
   soldAndFilled,
-  storesIn,
+  fromSites,
   type Listed,
   type Shift,
   type Station,
@@ -137,7 +137,7 @@ function filesOf(fetched: Fetched[], rows: Row[], listed: Placed[]): Files {
   const shiftsOn = new Map(byDate.map((d) => [d.date, d.all]));
   const days = fetched.map((day): Day => ({
     ...day,
-    ...withStores(day.made, storesIn(shiftsOn.get(day.date) ?? {}, listed, day.price.length)),
+    ...takenOut(day.made, fromSites(shiftsOn.get(day.date) ?? {}, listed, day.price.length)),
   }));
 
   const files: Files = new Map([

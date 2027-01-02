@@ -14,7 +14,16 @@ export const tomorrow = daysAfter(today, 1);
 
 const SO_FAR = 25;
 const each = (n: number) => new Array<number>(SO_FAR).fill(n);
-const GW = { wind: 9.1, solar: 2, nuclear: 4.2, gas: 6.2, battery: -0.8, abroad: 3, other: 3 };
+const GW = {
+  wind: 9.1,
+  solar: 2,
+  nuclear: 4.2,
+  biomass: 2.5,
+  gas: 6.2,
+  battery: -0.8,
+  abroad: 3,
+  other: 0.5,
+};
 const LIVE: Live = {
   at: `${today}T12:10:00.000Z`,
   date: today,

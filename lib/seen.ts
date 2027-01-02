@@ -9,7 +9,7 @@ export const INK: Record<StationKind, string> = {
   solar: "var(--source-solar)",
   nuclear: "var(--source-nuclear)",
   gas: "var(--source-gas)",
-  biomass: "var(--source-other)",
+  biomass: "var(--source-biomass)",
   hydro: "var(--source-other)",
   pumped: "var(--source-pumped)",
   battery: "var(--source-battery)",

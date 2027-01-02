@@ -18,7 +18,7 @@ import { average, dayName, even, type Day } from "@/lib/day";
 import { look } from "@/lib/looking";
 import { useStationYear, useWholeYear } from "@/lib/queries";
 import { INK, WORTH_SAYING, nth, pricedAt, type Seen } from "@/lib/seen";
-import { KIND_NAMES, isStore, type Priced, type StationKind } from "@/lib/station";
+import { SITE_NAMES, isStore, type Priced, type StationKind } from "@/lib/station";
 import { energy, money, num, pounds } from "@/lib/units";
 import type { StationYear } from "@/lib/year";
 
@@ -399,7 +399,7 @@ export function StationCard({
       <div>
         <h2 className="display text-2xl">{s.name}</h2>
         <p className="text-[15px] text-muted">
-          {KIND_NAMES[s.kind]},{" "}
+          {SITE_NAMES[s.kind]},{" "}
           {t.gwh >= WORTH_SAYING
             ? `${nth(rank.at)} of ${rank.of} by output${live ? " so far today" : ""}`
             : `${t.gwh > 0 ? "hardly any" : "no"} output${live ? " so far today" : ""}`}

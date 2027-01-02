@@ -31,9 +31,9 @@ and results come in the morning after the day is over.
 - **Why.** How wind and solar affect the price, how power is bought and sold, and how the grid is balanced. It covers
   hedging, Contracts for Difference and why wind farms charge different amounts to turn down. The charts use the past
   year's data, and everything else has a source.
-- **Map.** What every large power station is generating now, on any day of the past year, or over the whole year. Tap one
-  for its output, GWA, estimated income and how much it was turned up or down. Batteries and pumped hydro show charging
-  and discharging, with a GWA for each.
+- **Map.** What every large wind farm, power plant and battery is generating now, on any day of the past year, or over
+  the whole year. Tap one for its output, GWA, estimated income and how much it was turned up or down. Batteries and
+  pumped hydro show charging and discharging, with a GWA for each.
 - **Charts.** Generation, prices, storage, balancing and what each source earned. They're the same for today, a day and
   the year.
 
@@ -120,9 +120,10 @@ morning's run is. Vercel keeps each answer for a few minutes, so it's one set of
 `npm run days` also works out each station's year from the days, a day at a time, and puts it in `public/days/year`. It
 isn't in the lock, as it only says what the days already do.
 
-Elexon counts batteries in with everything else that's small. They're taken out of that by adding up the battery
-stations, which is why a battery that isn't in `gridgame.stations` shows up as part of "the rest". Days fetched before
-anyone kept what the batteries use to fill up are fetched again the next morning.
+Elexon counts batteries in with everything else that's small. They're taken out of that by adding up the batteries on
+the map, which is why a battery that isn't in `gridgame.stations` shows up as part of "the rest". Biomass is kept in
+with the rest as well, and comes out the same way. Days fetched before anyone kept what the batteries use to fill up
+are fetched again the next morning.
 
 ## Deploying
 
@@ -140,7 +141,7 @@ DATABASE_URL="postgresql://gridgame_reader.<project ref>:<password>@<pooler host
 ## Credit
 
 Contains BMRS data © Elexon Limited copyright and database right. Some of the solar is from the
-[Carbon Intensity service](https://carbonintensity.org.uk/) run by the National Energy System Operator. Stations are
+[Carbon Intensity service](https://carbonintensity.org.uk/) run by the National Energy System Operator. Sites are
 matched up with the [Power Station Dictionary](https://github.com/OSUKED/Power-Station-Dictionary) (Open Source UK
 Energy Data, CC BY 4.0), and placed with Wikidata, Wikipedia and the Global Power Plant Database (World Resources
 Institute, CC BY 4.0). The coast is from Natural Earth. The credit on the site has to stay.

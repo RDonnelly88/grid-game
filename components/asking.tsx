@@ -67,24 +67,24 @@ export function AskingChart({ stations }: { stations: Station[] }) {
       />
       <figure ref={ref}>
         <figcaption className="text-[15px]">
-          <span className="font-bold">Average for each station over the year, £ a MWh</span>
+          <span className="font-bold">Average for each site over the year, £ a MWh</span>
           <span aria-live="polite" className="block min-h-[3rem]">
             {on
               ? `${on.s.name}: ${on.price < 0 ? "paid" : "was paid"} ${pounds(Math.abs(on.price))} a MWh to turn ${less ? "down" : "up"} by ${energy(on.gwh)}.`
-              : `Each circle is a station. Bigger ones were turned ${less ? "down" : "up"} more. Tap one for details.`}
+              : `Each circle is a site. Bigger ones were turned ${less ? "down" : "up"} more. Tap one for details.`}
           </span>
         </figcaption>
         {less && (
           <p aria-hidden className="flex justify-between text-sm font-semibold text-muted">
-            <span>← It pays</span>
-            <span>Station is paid →</span>
+            <span>← Pays NESO</span>
+            <span>Paid by NESO →</span>
           </p>
         )}
         <svg
           width={width}
           height={height}
           role="img"
-          aria-label={`What stations were paid a MWh to turn ${less ? "down" : "up"}. ${kinds.map((k) => `${KIND_NAMES[k]} averaged ${pounds(typical(k).price)}`).join(". ")}.`}
+          aria-label={`What sites were paid a MWh to turn ${less ? "down" : "up"}. ${kinds.map((k) => `${KIND_NAMES[k]} averaged ${pounds(typical(k).price)}`).join(". ")}.`}
           className="block touch-pan-y select-none"
           onPointerDown={point}
           onPointerMove={(e) => e.pointerType === "mouse" && point(e)}
@@ -158,7 +158,7 @@ export function AskingChart({ stations }: { stations: Station[] }) {
           : "Turning up usually costs more than the market price. A gas plant has to buy the gas, and may have to start from cold."}
       </p>
       <p className="text-sm text-muted">
-        Only stations turned {less ? "down" : "up"} by {num(ENOUGH)} GWh or more are shown.{" "}
+        Only sites turned {less ? "down" : "up"} by {num(ENOUGH)} GWh or more are shown.{" "}
         {!less && " Prices above £450 are drawn at the edge."}
       </p>
     </div>
