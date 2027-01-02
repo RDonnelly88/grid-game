@@ -1,10 +1,12 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
 export const MAIN = "mx-auto w-full max-w-[760px] px-4 pt-6 pb-14";
+export const WIDE = "mx-auto w-full max-w-[1080px] px-4 pt-6 pb-14";
+// Its colours change at once, as halfway between the two you can't read what it says
 export const GO =
-  "display inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun px-5 text-lg text-ink shadow-[0_3px_0_#b98a00] transition hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#b98a00]";
+  "display inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun px-5 text-lg text-ink shadow-[0_3px_0_#b98a00] transition-[filter,translate,box-shadow] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1px_0_#b98a00]";
 
 /** The thing to press. */
 export function Go({ className, ...props }: ComponentProps<"button">) {
@@ -41,12 +43,67 @@ export function Card({ children, className }: { children: ReactNode; className?:
   );
 }
 
+/** Stands in for something that's on its way, or that isn't coming. */
+export const Waiting = ({
+  failed,
+  onAgain,
+  children,
+}: {
+  /** What went wrong, if it has */
+  failed: string | false;
+  onAgain: () => void;
+  children: ReactNode;
+}) => (
+  <div className="grid min-h-[50vh] place-items-center rounded-xl bg-soft px-4 py-3 text-center">
+    <div>
+      <p role="status">{failed || children}</p>
+      {failed && (
+        <Quiet className="mt-3" onClick={onAgain}>
+          Try again
+        </Quiet>
+      )}
+    </div>
+  </div>
+);
+
 export function PageHead({ title, help }: { title: string; help: ReactNode }) {
   return (
     <header className="mb-5">
       <h1 className="display text-4xl text-balance sm:text-5xl">{title}</h1>
       <p className="mt-2 max-w-[60ch] text-[17px]">{help}</p>
     </header>
+  );
+}
+
+/** How something looks that stays pressed. */
+export const pressed = (on: boolean) =>
+  cn(
+    "min-h-11 rounded-lg border px-2.5 text-[15px] font-semibold sm:px-3",
+    on ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft",
+  );
+
+/** A number, picked by sliding along to it. */
+export function Slider({
+  className,
+  value,
+  min,
+  max,
+  ...props
+}: Omit<ComponentProps<"input">, "type" | "value" | "min" | "max"> & {
+  value: number;
+  min: number;
+  max: number;
+}) {
+  return (
+    <input
+      type="range"
+      {...props}
+      min={min}
+      max={max}
+      value={value}
+      className={cn("slider h-11 min-w-0", className)}
+      style={{ "--part": `${((value - min) / (max - min)) * 100}%` } as CSSProperties}
+    />
   );
 }
 
@@ -72,10 +129,7 @@ export function Pick<T extends string>({
           type="button"
           aria-pressed={value === o}
           onClick={() => onChange(o)}
-          className={cn(
-            "min-h-11 rounded-lg border px-3 text-[15px] font-semibold",
-            value === o ? "border-chart bg-chart text-card" : "border-edge hover:bg-soft",
-          )}
+          className={pressed(value === o)}
         >
           {names?.[o] ?? o}
         </button>

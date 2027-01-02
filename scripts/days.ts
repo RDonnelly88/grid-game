@@ -18,8 +18,17 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import postgres from "postgres";
 
 import { spot } from "@/lib/coast";
-import type { Day } from "@/lib/day";
-import { fileOf, type Shift, type Station, type StationDay } from "@/lib/station";
+import { withStores, type Day, type Fetched } from "@/lib/day";
+import {
+  fileOf,
+  soldAndFilled,
+  storesIn,
+  type Listed,
+  type Shift,
+  type Station,
+  type StationDay,
+} from "@/lib/station";
+import { yearFileOf, yearOf } from "@/lib/year";
 
 import { madeUp } from "./made-up";
 
@@ -44,7 +53,7 @@ type Row = {
   most: number;
   about: boolean;
 };
-type Listed = Pick<Station, "id" | "name" | "kind" | "lon" | "lat" | "near"> & { units: string[] };
+type Placed = Listed & Pick<Station, "name" | "lon" | "lat" | "near">;
 
 function fail(message: string): never {
   console.error(message);
@@ -56,13 +65,16 @@ const tenth = (n: number) => Math.round(n * 10) / 10;
 const lines = (all: unknown[]) => `[\n${all.map((x) => JSON.stringify(x)).join(",\n")}\n]`;
 
 /** Each station's year, and where it goes on the map: pushed apart from any it'd sit right on top of. */
-function totalled(listed: Listed[], rows: Row[]): Station[] {
+function totalled(listed: Placed[], rows: Row[], days: Day[]): Station[] {
   const mine = Map.groupBy(rows, (r) => r.station);
+  const prices = new Map(days.map((d) => [d.date, d.price]));
   const stations = listed.flatMap((s): Station[] => {
     const all = mine.get(s.id) ?? [];
     const of = (n: (r: Row) => number) => sum(all.map(n));
     const [mwh, most] = [of((r) => r.mwh), Math.max(0, ...all.map((r) => r.most))];
     if (!most) return [];
+    const fills = all.map((r) => soldAndFilled(r.mw ?? [], prices.get(r.date) ?? []).filled);
+    const filled = sum(fills.map((f) => f.mwh));
     return [
       {
         id: s.id,
@@ -75,6 +87,8 @@ function totalled(listed: Listed[], rows: Row[]): Station[] {
         most,
         gwh: tenth(mwh / 1000),
         gwa: mwh ? tenth(of((r) => r.earned) / mwh) : null,
+        filled: tenth(filled / 1000),
+        filledAt: filled ? tenth(sum(fills.map((f) => f.worth)) / filled) : null,
         down: tenth(of((r) => sum(r.down)) / 1000),
         downPaid: of((r) => r.down_paid),
         up: tenth(of((r) => sum(r.up)) / 1000),
@@ -103,13 +117,7 @@ function totalled(listed: Listed[], rows: Row[]): Station[] {
 }
 
 /** The days and the stations, as the game reads them. */
-function filesOf(days: Day[], rows: Row[], listed: Listed[]): Files {
-  const files: Files = new Map([
-    ["days.json", lines(days)],
-    ["stations.json", `{"to":"${rows.at(-1)?.date}","all":${lines(totalled(listed, rows))}}`],
-    // Only the live view's route reads this one
-    ["units.json", lines(listed.map(({ id, units }) => ({ id, units })))],
-  ]);
+function filesOf(fetched: Fetched[], rows: Row[], listed: Placed[]): Files {
   const byDate = [...Map.groupBy(rows, (r) => r.date)].map(([date, all]): StationDay => {
     const shift = (r: Row): Shift => ({
       ...(r.mw && { mw: r.mw }),
@@ -126,6 +134,18 @@ function filesOf(days: Day[], rows: Row[], listed: Listed[]): Files {
       all: Object.fromEntries(all.map((r) => [r.station, shift(r)])),
     };
   });
+  const shiftsOn = new Map(byDate.map((d) => [d.date, d.all]));
+  const days = fetched.map((day): Day => ({
+    ...day,
+    ...withStores(day.made, storesIn(shiftsOn.get(day.date) ?? {}, listed, day.price.length)),
+  }));
+
+  const files: Files = new Map([
+    ["days.json", lines(days)],
+    ["stations.json", `{"to":"${rows.at(-1)?.date}","all":${lines(totalled(listed, rows, days))}}`],
+    // Only the live view's route reads this one
+    ["units.json", lines(listed.map(({ id, kind, units }) => ({ id, kind, units })))],
+  ]);
   for (const [week, all] of Map.groupBy(byDate, (d) => fileOf(d.date))) {
     files.set(`map/${week}.json`, lines(all));
   }
@@ -145,21 +165,21 @@ async function read(databaseUrl: string, by?: string): Promise<{ at: string; fil
     const [{ at }] = await sql<
       { at: string }[]
     >`select to_char(coalesce(${by ?? null}::timestamptz, now()) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at`;
-    const days = await sql<{ day: Day }[]>`
-      select day from gridgame.days where fetched_at <= ${at}::timestamptz
-      and date >= (select max(date) from gridgame.days where fetched_at <= ${at}::timestamptz) - 365 order by date`;
-    if (!days.length) fail("There aren't any days in the database.");
+    const fetched = await sql<{ day: Fetched }[]>`
+      select distinct on (date) day from gridgame.days where fetched_at <= ${at}::timestamptz
+      and date >= (select max(date) from gridgame.days where fetched_at <= ${at}::timestamptz) - 365 order by date, fetched_at desc`;
+    if (!fetched.length) fail("There aren't any days in the database.");
     const rows = await sql<Row[]>`
       select date::text, station, mw, down, up, down_paid, up_paid, mwh::float, earned::float, most, about from gridgame.station_days s
-      where date >= ${days[0].day.date} and fetched_at = (select max(fetched_at) from gridgame.station_days x where x.date = s.date and x.fetched_at <= ${at}::timestamptz) order by date, station`;
+      where date >= ${fetched[0].day.date} and fetched_at = (select max(fetched_at) from gridgame.station_days x where x.date = s.date and x.fetched_at <= ${at}::timestamptz) order by date, station`;
     const listed = await sql<
-      Listed[]
+      Placed[]
     >`select id, name, kind, lon::float, lat::float, near, units from gridgame.stations order by id`;
 
     return {
       at,
       files: filesOf(
-        days.map((d) => d.day),
+        fetched.map((d) => d.day),
         rows,
         listed,
       ),
@@ -177,16 +197,38 @@ function hash(files: Files) {
   return all.digest("hex");
 }
 
+/** Worked out from the rest, so it isn't part of what the lock names */
+const YEAR = "year/";
+/** Each station's year and the country's, from the days. */
+function addYear(files: Files) {
+  const read = (name: string): unknown => JSON.parse(files.get(name)!);
+  const maps = [...files.keys()].filter((f) => f.startsWith("map/"));
+  const { each, whole } = yearOf(
+    read("days.json") as Day[],
+    maps.flatMap((f) => read(f) as StationDay[]),
+    read("units.json") as Listed[],
+  );
+  rmSync(new URL(YEAR, folder), { recursive: true, force: true });
+  mkdirSync(new URL(YEAR, folder), { recursive: true });
+  const put = (name: string | number, what: unknown) =>
+    writeFileSync(new URL(`${YEAR}${name}.json`, folder), JSON.stringify(what));
+  put("all", whole);
+  for (const [file, all] of Map.groupBy(each, ([id]) => yearFileOf(id))) {
+    put(file, Object.fromEntries(all));
+  }
+}
+
 function save(files: Files) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(new URL("map/", folder), { recursive: true });
   for (const [name, text] of files) writeFileSync(new URL(name, folder), text);
+  addYear(files);
 }
 
 const here = (): Files =>
   new Map(
     (readdirSync(folder, { recursive: true }) as string[])
-      .filter((f) => f.endsWith(".json"))
+      .filter((f) => f.endsWith(".json") && !f.startsWith(YEAR))
       .map((f) => [f, readFileSync(new URL(f, folder), "utf8")]),
   );
 
@@ -227,6 +269,7 @@ if (process.env.DAYS === "made-up") {
 } else if (!existsSync(new URL("days.json", folder))) {
   fail("The days aren't here. Set DATABASE_URL, the site's read-only login, and run npm run days.");
 } else if (hash(here()) === lockedHash) {
+  addYear(here());
   console.log("The days match the lock.");
 } else {
   fail(
