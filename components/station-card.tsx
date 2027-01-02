@@ -13,9 +13,9 @@ import {
   type Time,
 } from "@/components/frame";
 import { Paid } from "@/components/pattern";
+import { cn } from "@/lib/cn";
 import { average, dayName, even, type Day } from "@/lib/day";
 import { look } from "@/lib/looking";
-import { stops } from "@/lib/pattern";
 import { useStationYear, useWholeYear } from "@/lib/queries";
 import { INK, WORTH_SAYING, nth, pricedAt, type Seen } from "@/lib/seen";
 import { KIND_NAMES, isStore, type Priced, type StationKind } from "@/lib/station";
@@ -79,6 +79,8 @@ function RanChart({
   const could = drawn(out.map((n, i) => n + held[i]));
   const down = drawn(filled.map((n) => -n));
   const fills = filled.some((n) => n >= 0.5);
+  const store = fills ? "Charging and discharging" : "Discharging";
+  const title = isStore(s.kind) ? store : "Output";
   const holds = s.now.down >= WORTH_SAYING && held.some(Boolean);
   const [cheap, dear] = [Math.min(0, ...price), Math.max(...price, 20)];
   const shared = { along, filled: out.length, at, onAt };
@@ -98,15 +100,13 @@ function RanChart({
       <figure>
         <figcaption className="text-sm">
           <span className="text-[15px] font-bold">
-            {isStore(s.kind)
-              ? `What it gave back${fills ? ", and took" : ""}`
-              : "What it generated"}
-            {about ? ", about" : ""}, MW{weekly ? ", averaged over a week" : ""}
+            {title}
+            {about && " (estimate)"}, MW{weekly && ", weekly average"}
           </span>
           <span className="flex flex-wrap gap-x-4">
             {swatch(
               <>
-                {isStore(s.kind) ? "Gave back" : "Generated"}
+                {isStore(s.kind) ? "Discharged" : "Generated"}{" "}
                 {at !== null && <strong className="tabular-nums">{num(out[at])}</strong>}
               </>,
               false,
@@ -114,7 +114,8 @@ function RanChart({
             {fills &&
               swatch(
                 <>
-                  Filling up
+                  {" "}
+                  Charged{" "}
                   {at !== null && <strong className="tabular-nums">{num(filled[at])}</strong>}
                 </>,
                 true,
@@ -122,7 +123,8 @@ function RanChart({
             {holds &&
               swatch(
                 <>
-                  Told not to generate
+                  {" "}
+                  Turned down{" "}
                   {at !== null && <strong className="tabular-nums">{num(held[at])}</strong>}
                 </>,
                 true,
@@ -135,7 +137,7 @@ function RanChart({
           low={Math.min(0, ...down)}
           top={Math.max(...could, 1)}
           lines={3}
-          label={`${s.name} ${isStore(s.kind) ? "gave back" : "generated"} at most ${num(Math.max(...out))} MW, and ${num(mean)} on average.${fills ? ` It filled up at up to ${num(Math.max(...filled))} MW.` : ""}${holds ? ` It was told not to generate up to ${num(Math.max(...held))} MW.` : ""}`}
+          label={`${s.name} ${isStore(s.kind) ? "discharged" : "generated"} at most ${num(Math.max(...out))} MW, and ${num(mean)} on average.${fills ? ` It charged at up to ${num(Math.max(...filled))} MW.` : ""}${holds ? ` It was turned down by up to ${num(Math.max(...held))} MW.` : ""}`}
         >
           {(to) => {
             const area = (all: number[]) => `${stepped(to, all)}V${to.y(0)}H${to.x(0)}Z`;
@@ -186,7 +188,7 @@ function OverYear({ s, year, days }: { s: Seen; year: StationYear; days: Day[] }
   return (
     <>
       <p className="flex min-h-11 flex-wrap items-center gap-x-3 text-[15px] font-semibold">
-        {on ? dayName(on.date) : "Drag along a chart to pick out a day"}
+        {on ? dayName(on.date) : "Drag along a chart to pick a day"}
         {on && (
           <button
             type="button"
@@ -220,16 +222,16 @@ function TookIn({
   const { sold, downPaid, upPaid } = s.now;
   const balancing = downPaid + upPaid;
   const rows = [
-    { name: "Market price", is: sold, ink: "var(--chart)" },
+    { name: "Market", is: sold, ink: "var(--chart)" },
     { name: "Balancing", is: balancing, ink: "var(--map-high)" },
-    { name: "Together", is: sold === null ? null : sold + balancing, ink: "var(--text)" },
+    { name: "Total", is: sold === null ? null : sold + balancing, ink: "var(--text)" },
   ].filter((r) => known || r.name === "Balancing");
   const all = rows.map((r) => r.is ?? 0);
   const [least, most] = [Math.min(0, ...all), Math.max(0, ...all)];
   const part = (n: number) => (most > least ? (n / (most - least)) * 100 : 0);
   return (
-    <section aria-label="Roughly what it took in" className="border-t border-edge pt-3">
-      <h3 className="display text-xl">Roughly what it took in{soFar ? " so far" : ""}</h3>
+    <section aria-label="Estimated income" className="border-t border-edge pt-3">
+      <h3 className="display text-xl">Estimated income{soFar ? " so far" : ""}</h3>
       <dl className="mt-1 flex flex-col gap-1.5 text-[15px]">
         {rows.map(({ name, is, ink }) => (
           <div key={name} className="grid grid-cols-[96px_minmax(0,1fr)_76px] items-center gap-2">
@@ -259,10 +261,10 @@ function TookIn({
         {known
           ? `${
               isStore(s.kind)
-                ? "That’s what it planned to sell at the market price, less what it planned to buy."
-                : "That’s what it planned to generate, at the market price. It’s paid for that even where it was then told to stop."
-            } It’s before any contract or subsidy, so it’s a guide and not its books.`
-          : "What it used to fill up isn’t in yet, so there’s no saying what it made on the market."}
+                ? "Market income is the power it planned to sell less the power it planned to buy, at the market price."
+                : "Market income is the power it planned to generate, at the market price. It keeps this even if NESO then turns it down."
+            } Contracts and subsidies aren’t included.`
+          : "There’s no charging data yet, so we can’t work out its market income."}
       </p>
     </section>
   );
@@ -274,21 +276,21 @@ function TookIn({
 function remark(s: Seen) {
   const t = s.now;
   if (s.kind === "wind" && t.down > t.gwh && t.down > 0.2) {
-    return "It was told to stop for more than it generated, most likely because the wires to where it’s wanted were full.";
+    return "It was turned down by more than it generated, most likely because the power lines nearby were full.";
   }
   if (t.up > t.gwh * 0.4 && t.up > WORTH_SAYING && s.kind === "gas") {
-    return "A lot of that was because the grid asked it to.";
+    return "Much of this was because NESO turned it up.";
   }
   return null;
 }
 
 const SAVED: Record<StationKind, string> = {
-  wind: "so it gave some of it back",
-  solar: "so it gave some of it back",
-  nuclear: "so it gave some of it back",
-  gas: "and it saved on gas, so it paid some of that back",
-  biomass: "and it saved on fuel, so it paid some of that back",
-  hydro: "and it got to keep the water, so it paid some of that back",
+  wind: "so it paid some of the money back",
+  solar: "so it paid some of the money back",
+  nuclear: "so it paid some of the money back",
+  gas: "and it saved on gas, so it paid some of the money back",
+  biomass: "and it saved on fuel, so it paid some of the money back",
+  hydro: "and it kept the water, so it paid some of the money back",
   pumped: "",
   battery: "",
 };
@@ -299,17 +301,37 @@ function whyPaid(s: Seen, explained: boolean) {
   if (Math.abs(downPaid) < 500 || down < WORTH_SAYING) return null;
   if (downPaid < 0) {
     return isStore(s.kind)
-      ? "When it’s told to generate less, mostly that’s it buying cheap power to fill up with."
-      : `When it was told to generate less, it had already been paid for that power, ${SAVED[s.kind]}.`;
+      ? "Turning down usually means NESO sold it cheap power to charge with."
+      : `It had already sold the power it was turned down by, ${SAVED[s.kind]}.`;
   }
   return (s.kind === "wind" || s.kind === "solar") && !explained
-    ? "It saves no fuel by stopping, and it can miss out on support payments. So it’s paid to."
+    ? "Turning down saves it no fuel and can lose it support payments, so it gets paid to."
     : null;
 }
 
-const Stat = ({ name, is, more }: { name: string; is: string; more: string | null }) => (
+/** What a GWA's for, and how it does next to the average price. */
+const nextTo = (gwa: number | null, avg: number) =>
+  gwa === null ? null : `a MWh${avg > 1 ? `, ${num((gwa / avg) * 100)}% of average` : ""}`;
+
+const Stat = ({
+  name,
+  is,
+  more,
+  wide = false,
+}: {
+  name: string;
+  is: string;
+  more: string | null;
+  /** Across both columns */
+  wide?: boolean;
+}) => (
   // Its rows are the whole lot's, so the figures line up where a name next door takes two lines
-  <div className="row-span-3 grid grid-rows-subgrid gap-0 rounded-xl bg-soft px-3 py-2">
+  <div
+    className={cn(
+      "row-span-3 grid grid-rows-subgrid gap-0 rounded-xl bg-soft px-3 py-2",
+      wide && "col-span-2",
+    )}
+  >
     <dt className="text-sm text-muted">{name}</dt>
     <dd className="contents">
       <span className="display text-xl tabular-nums">{is}</span>
@@ -327,7 +349,7 @@ const changed = (gwh: number, paid: number) => {
       at === null
         ? null
         : Math.abs(at) < 0.5
-          ? "For next to nothing"
+          ? "For almost nothing"
           : `${at < 0 ? "It paid" : "For"} ${pounds(Math.abs(at))} a MWh`,
   };
 };
@@ -364,7 +386,7 @@ export function StationCard({
   const t = s.now;
   const store = isStore(s.kind);
   const note = live ? null : remark(s);
-  const about = s.shift?.about ? ", about" : "";
+  const about = s.shift?.about ? " (estimate)" : "";
   const pattern = (s.kind === "wind" && whole?.patterns[s.id]) || null;
   const why = whyPaid(s, pattern !== null);
   return (
@@ -380,46 +402,44 @@ export function StationCard({
           {KIND_NAMES[s.kind]},{" "}
           {t.gwh >= WORTH_SAYING
             ? `${nth(rank.at)} of ${rank.of} by output${live ? " so far today" : ""}`
-            : `with ${t.gwh > 0 ? "next to nothing" : "nothing"} from it${live ? " so far today" : ""}`}
+            : `${t.gwh > 0 ? "hardly any" : "no"} output${live ? " so far today" : ""}`}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-2">
         <Stat
-          name={`${store ? "Gave back" : "Generated"}${live ? " so far" : ""}${about}`}
+          name={`${store ? "Discharged" : "Generated"}${live ? " so far" : ""}${about}`}
           is={energy(t.gwh)}
-          more={`${num(s.flatOut * 100)}% of flat out`}
+          more={`${num(s.flatOut * 100)}% load factor`}
         />
         <Stat
-          name={store ? "Sold it at" : "Earned (GWA)"}
-          is={t.gwa === null ? "Nothing" : pounds(t.gwa)}
-          more={
-            t.gwa === null
-              ? null
-              : `a MWh${avg > 1 ? `, ${num((t.gwa / avg) * 100)}% of average` : ""}`
-          }
+          name={store ? "Discharge GWA" : "GWA"}
+          is={t.gwa === null ? "None" : pounds(t.gwa)}
+          more={nextTo(t.gwa, avg)}
         />
         {store && (
           <>
             <Stat
-              name="Filled up with"
-              is={t.filled ? energy(t.filled) : filling ? "None" : "Not in yet"}
-              more={t.filledAt === null ? null : `At ${pounds(t.filledAt)} a MWh`}
+              name={`Charged${live ? " so far" : ""}${about}`}
+              is={t.filled ? energy(t.filled) : filling ? "None" : "No data yet"}
+              more={null}
             />
             <Stat
-              name="Made on each MWh"
-              is={
-                t.gwa !== null && t.filledAt !== null
-                  ? pounds(t.gwa - t.filledAt)
-                  : filling
-                    ? "No telling"
-                    : "Not in yet"
-              }
-              more="Sold at, less filled up at"
+              name="Charge GWA"
+              is={t.filledAt === null ? (filling ? "None" : "No data yet") : pounds(t.filledAt)}
+              more={nextTo(t.filledAt, avg)}
             />
+            {t.gwa !== null && t.filledAt !== null && (
+              <Stat
+                wide
+                name="Spread"
+                is={pounds(t.gwa - t.filledAt)}
+                more="a MWh, discharge GWA less charge GWA"
+              />
+            )}
           </>
         )}
-        <Stat name="Told to generate less" {...changed(t.down, t.downPaid)} />
-        <Stat name="Asked for more" {...changed(t.up, t.upPaid)} />
+        <Stat name="Turned down" {...changed(t.down, t.downPaid)} />
+        <Stat name="Turned up" {...changed(t.up, t.upPaid)} />
       </dl>
       <div>
         {day ? (
@@ -435,10 +455,10 @@ export function StationCard({
         ) : (
           <p role="status" className="grid min-h-[20rem] place-items-center rounded-xl bg-soft p-4">
             {isError
-              ? "Its year wouldn’t load."
+              ? "Couldn’t load its year."
               : year === null
-                ? "Nothing from it all year."
-                : "Getting its year…"}
+                ? "It didn’t run over the past year."
+                : "Loading its year…"}
           </p>
         )}
       </div>
@@ -447,22 +467,22 @@ export function StationCard({
       </TookIn>
       {s.shift?.about && !planned && (
         <p className="text-sm text-muted">
-          Some of its meter readings are missing or plainly wrong for this day, so this goes by what
-          it planned and what it was told to change.
+          Some of its meter readings for this day are missing or wrong, so these figures use its
+          plans and any changes NESO asked for.
         </p>
       )}
       {s.kind === "wind" && year && whole && (
         <Paid
           name={s.name}
-          stops={stops(year)}
+          year={year}
           pattern={pattern}
           dates={days.map((d) => d.date)}
           ring={day?.date ?? null}
         />
       )}
       <p className="text-sm text-muted">
-        Flat out’s the most it generated in any half hour of the past year, {num(s.most)} MW.
-        {s.near && " It’s drawn at the nearest town, so it’s only roughly there."}
+        Load factor is measured against its highest output in the past year, {num(s.most)} MW.{" "}
+        {s.near && " Its place on the map is approximate."}
       </p>
     </section>
   );

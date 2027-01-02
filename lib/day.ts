@@ -15,18 +15,18 @@ export const MADE_NAMES: Record<Made, string> = {
   nuclear: "Nuclear",
   wind: "Wind",
   solar: "Solar",
-  other: "The rest",
+  other: "Other",
   gas: "Gas",
-  abroad: "From abroad",
+  abroad: "Imports",
   pumped: "Pumped hydro",
   battery: "Batteries",
 };
 
 /** What can go below nothing: power going abroad, or filling something up. */
 export const BOTH_WAYS = {
-  abroad: "Sent abroad",
-  pumped: "Pumping",
-  battery: "Filling up",
+  abroad: "Exports",
+  pumped: "Pumped hydro charging",
+  battery: "Batteries charging",
 } as const;
 const goesBothWays = (m: Made): m is keyof typeof BOTH_WAYS => m in BOTH_WAYS;
 /** What to call it, by which way it's going. */
@@ -127,17 +127,23 @@ export const forecastGwh = (d: Pick<Day, "forecast">) => sum(d.forecast);
 export const average = (d: Pick<Day, "price">) => mean(d.price);
 /** The average over a run of days, every half hour counting the same. */
 export const averageOver = (days: Pick<Day, "price">[]) => mean(days.flatMap((d) => d.price));
-/** What each MWh of it fetched over a run of days: the price in each half hour, counted by how much was generated in it. */
-export function earnedOver(days: (Power & Pick<Day, "price">)[], what: Made) {
+/** The price over a run of days, with each half hour counting by how much power there was in it. */
+function weighted(days: (Power & Pick<Day, "price">)[], flow: (d: Power) => number[]) {
   let [paid, all] = [0, 0];
   for (const d of days) {
-    for (const [i, gw] of out(d, what).entries()) {
+    for (const [i, gw] of flow(d).entries()) {
       all += gw;
       paid += gw * d.price[i];
     }
   }
   return all ? paid / all : 0;
 }
+/** What each MWh of it fetched: its GWA. */
+export const earnedOver = (days: (Power & Pick<Day, "price">)[], what: Made) =>
+  weighted(days, (d) => out(d, what));
+/** The same for what batteries or pumped hydro charged with, or nothing where that isn't known. */
+export const chargedOver = (days: (Power & Pick<Day, "price">)[], what: keyof Stores) =>
+  days.some((d) => sum(back(d, what)) >= 1) ? weighted(days, (d) => back(d, what)) : null;
 export const earned = (d: Power & Pick<Day, "price">, what: Made) => earnedOver([d], what);
 
 /** 5:30pm, for a half hour of the day. */
