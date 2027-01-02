@@ -25,7 +25,7 @@ The [README](README.md) says what it is, how to run it, and how the days are fet
 - **The days are real and aren't in the repo.** Every build fetches what `data/days.lock` names. Without `DATABASE_URL` it uses the copy in `public/days`, if there is one.
 - **Rows are only ever added** to the `gridgame` schema, or an old lock would stop matching.
 - **What the characters say is worked out from the day**, in `lib/cast.ts`.
-- **Yesterday arrives by itself** each morning (`.github/workflows/daily.yml`). That job merges its own pull request once `ci.yml` passes, so what `ci.yml` checks is all that stands in front of the live site.
+- **Yesterday arrives by itself** each morning (`.github/workflows/daily.yml`). That job merges its own pull request once `ci.yml` and `browser.yml` pass, so what they check is all that stands in front of the live site.
 - **The credits stay.** Elexon's licence asks for theirs.
 - **Dependabot's pull requests are checked on made-up days** (`scripts/made-up.ts`), as it isn't given the database login, and Vercel doesn't build them. So the tests have to pass on those days as well as the real ones: `DAYS=made-up npm run days`.
 
@@ -33,7 +33,7 @@ The [README](README.md) says what it is, how to run it, and how the days are fet
 
 They're all kept alike, so this part's the same in each. Change it in one and change it in the rest.
 
-- **`npm run check` has to pass**: types, lint, formatting, dead code and unit tests. CI runs it, then builds the site and runs the browser tests against the build (`npm run e2e`).
+- **`npm run check` has to pass**: types, lint, formatting, dead code and unit tests. CI runs it, and on a pull request it also builds the site and runs the browser tests against the build (`npm run e2e`).
 - **Something that compiles can still be wrong.** Look at any change people can see, on a phone-sized screen and in both light and dark.
 - **Anything fetched is React Query's.** The client's made in `components/providers.tsx`. Components and hooks never call `fetch`, which the linter checks, and never keep their own loading or failed state for something they asked for.
 - **Movement is Motion's**, from `motion/react`: anything that comes, goes, slides or changes. Use the transitions in `lib/motion.ts` before writing another. CSS keeps only what never stops, and small hover and press effects.
