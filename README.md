@@ -117,8 +117,9 @@ beside what was there, and the newest counts.
 
 Each morning the same job looks through Elexon's list for units that aren't in `gridgame.stations`, and opens an issue
 naming any that could give 20 MW or more, or that look to be part of a site that's there. Each is only brought up once.
-Somebody has to say what it is and where, so it's added by hand. The next run of the job then gets its past year, and
-does the same for a site that's had its units changed.
+Somebody has to say what it is and where, so it's added by hand, in `sql/sites.sql`, beside where that came from. Once
+that's been run on the database, the next run of the job gets its past year, and does the same for a site that's had its
+units changed.
 
 What's happening right now and tomorrow's forecast aren't in the database. `app/now` and `app/forecast` ask Elexon for
 them, and so does `app/since` for any day that's finished since the site was built, as yesterday's there before the
@@ -150,5 +151,6 @@ DATABASE_URL="postgresql://gridgame_reader.<project ref>:<password>@<pooler host
 Contains BMRS data © Elexon Limited copyright and database right. Some of the solar is from the
 [Carbon Intensity service](https://carbonintensity.org.uk/) run by the National Energy System Operator. Sites are
 matched up with the [Power Station Dictionary](https://github.com/OSUKED/Power-Station-Dictionary) (Open Source UK
-Energy Data, CC BY 4.0), and placed with Wikidata, Wikipedia and the Global Power Plant Database (World Resources
-Institute, CC BY 4.0). The coast is from Natural Earth. The credit on the site has to stay.
+Energy Data, CC BY 4.0), and placed with Wikidata, Wikipedia, the Global Power Plant Database (World Resources
+Institute, CC BY 4.0) and the [Capacity Market Register](https://www.neso.energy/data-portal/capacity-market-register).
+Supported by National Energy SO Open Data. The coast is from Natural Earth. The credit on the site has to stay.

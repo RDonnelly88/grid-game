@@ -59,7 +59,7 @@ try {
 | --- | --- | --- | --- | ---: | ---: | --- |
 ${fresh.map(line).join("\n")}
 
-To put one on the map, add it to \`gridgame.stations\`, or add the unit to the site it's part of, and run the Daily days job. That gets its past year too. \`sql/schema.sql\` says where the names and places come from.
+To put one on the map, add it to \`sql/sites.sql\`, or add the unit there to the site it's part of, and say where its name and place came from. Run that on the database, then run the Daily days job, which gets its past year too.
 
 Close this when they've all been looked at. Each unit's only brought up once.`);
   }
