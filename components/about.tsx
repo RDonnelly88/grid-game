@@ -45,7 +45,7 @@ const OTHERS = [
   {
     href: "https://stevesommerville.com/",
     name: "Steve Sommerville",
-    what: "A model of Britain’s transmission network, and what it costs to run the system. Steve’s guide to how it all works helped with our Why pages.",
+    what: "A model of Britain’s transmission network, and what it costs to run the system.",
   },
   {
     href: "https://renewables-map.robinhawkes.com/",
