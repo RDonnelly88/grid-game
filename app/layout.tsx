@@ -22,6 +22,8 @@ export const metadata: Metadata = {
   applicationName: NAME,
   title: { default: NAME, template: `%s · ${NAME}` },
   description: ABOUT,
+  openGraph: { siteName: NAME, type: "website" },
+  twitter: { card: "summary_large_image" },
   // Not ready to be found yet
   robots: { index: false },
 };
